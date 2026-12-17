@@ -1,0 +1,35 @@
+[package]
+name = "territory-wars"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.81"
+description = "Territory Wars - State of Emergency: GPU-accelerated TikTok LIVE territory war for 9:16 screens"
+license = "MIT"
+
+[[bin]]
+name = "territory-wars"
+path = "src/main.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["wgpu", "x11", "wayland", "default_fonts"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["wgpu", "default_fonts"] }
+
+[dependencies]
+egui_extras = { version = "0.31.1", default-features = false, features = ["http", "image"] }
+wgpu = "24"
+bytemuck = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = "0.11"
+earcutr = "0.5"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

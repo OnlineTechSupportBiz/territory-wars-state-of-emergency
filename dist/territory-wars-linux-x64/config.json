@@ -1,0 +1,119 @@
+{
+  "roundSeconds": 300,
+  "musteringSeconds": 8,
+  "endCountdownSeconds": 15,
+  "join": {
+    "baseTroops": 1200,
+    "troopsPerJoin": 220,
+    "maxTroops": 500000,
+    "minHomeCells": 2
+  },
+  "battle": {
+    "maxFronts": 9,
+    "maxFrontsPerAttacker": 2,
+    "maxFrontsPerDefender": 3,
+    "spawnIntervalMs": 450,
+    "minAttackerTroops": 220,
+    "frontMaxSeconds": 28,
+    "captureSpeed": 0.62,
+    "lossFactor": 0.014,
+    "neutralDefense": 300,
+    "attackerWeightPower": 2.0,
+    "enemyTargetWeight": 2.6,
+    "neutralTargetWeight": 1.0,
+    "jetFrontChance": 0.12,
+    "jetFrontSpeedMultiplier": 1.6,
+    "jetFrontCells": 2,
+    "cameraHoldSeconds": 11,
+    "airRoutes": [
+      [
+        "AK",
+        "WA"
+      ],
+      [
+        "HI",
+        "CA"
+      ]
+    ]
+  },
+  "likes": {
+    "troopsPerLike": 1,
+    "heartMilestones": [
+      {
+        "every": 100,
+        "kind": "troops",
+        "amount": 100,
+        "label": "100 troops"
+      },
+      {
+        "every": 5000,
+        "kind": "nuke",
+        "amount": 0,
+        "label": "nuke"
+      }
+    ]
+  },
+  "gifts": {
+    "small": {
+      "maxCoins": 19,
+      "troops": 700,
+      "reviveCells": 6,
+      "reviveTroops": 900,
+      "names": [
+        "Rose",
+        "TikTok"
+      ]
+    },
+    "medium": {
+      "minCoins": 20,
+      "maxCoins": 99,
+      "troops": 1400,
+      "shieldSeconds": 24,
+      "shieldDefenseBoost": 1.8,
+      "shieldSlow": 0.35,
+      "names": [
+        "Paper Crane",
+        "Donut"
+      ]
+    },
+    "large": {
+      "minCoins": 100,
+      "troops": 2600,
+      "names": [
+        "Galaxy",
+        "Rocket"
+      ]
+    }
+  },
+  "strikes": {
+    "jet": {
+      "flightSeconds": 2.8,
+      "damage": 520,
+      "damageFraction": 0,
+      "captures": 3,
+      "radius": 95
+    },
+    "nuke": {
+      "flightSeconds": 6.0,
+      "damageFraction": 0.25,
+      "damage": 200,
+      "captures": 8,
+      "radius": 125
+    }
+  },
+  "demo": {
+    "enabled": false,
+    "seed": 20261216,
+    "initialViewers": 22,
+    "joinEverySeconds": 7,
+    "likesPerSecond": 22,
+    "smallGiftEverySeconds": 16,
+    "mediumGiftEverySeconds": 26,
+    "largeGiftEverySeconds": 52,
+    "pendingGiftAtBattleSeconds": 10,
+    "pendingJoinAtBattleSeconds": 18
+  },
+  "tiktok": {
+    "username": ""
+  }
+}
