@@ -1703,9 +1703,10 @@ impl TerritoryWarsApp {
         let lw = measure(p, label, F_T6, 27.0, g);
         let pw = lw + 42.0;
         let pill = g.rect(bx + bw - 16.0 - pw, by + bh * 0.5 - 19.0, pw, 38.0);
-        p.rect_filled(pill, g.cr(12.0), a(GOLD, 0.16 * alpha));
-        p.rect_stroke(pill, g.cr(12.0), Stroke::new((1.2 * g.s).max(1.0), a(GOLD, 0.58 * alpha)), StrokeKind::Inside);
-        txt(p, g, pill.center().x / g.s, by + bh * 0.5 - 1.0, Align2::CENTER_CENTER, label, F_T6, 27.0, a(GOLD, alpha));
+        // Solid gold pill with near-black text so the label stays readable on every gift color.
+        p.rect_filled(pill, g.cr(12.0), a(GOLD, 0.97 * alpha));
+        p.rect_stroke(pill, g.cr(12.0), Stroke::new((1.2 * g.s).max(1.0), a(rgb(255, 241, 196), 0.85 * alpha)), StrokeKind::Inside);
+        txt(p, g, pill.center().x / g.s, by + bh * 0.5 - 1.0, Align2::CENTER_CENTER, label, F_T6, 27.0, a(rgb(20, 17, 10), alpha));
     }
 
     fn draw_winner(&mut self, p: &Painter, g: Geo, snap: &Snapshot, res: &RoundResult, now: i64, map_rect: Rect, time: f32) {
