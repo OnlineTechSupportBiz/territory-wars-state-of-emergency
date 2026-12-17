@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Config loading and merging. Defaults are embedded from assets/config.json, then an optional
 // external config.json (current directory, next to the executable, or TW_CONFIG) is deep-merged
 // over them, then environment overrides are applied.

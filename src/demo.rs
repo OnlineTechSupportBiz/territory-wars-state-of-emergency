@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Fake crowd for demo mode. Talks to the engine only through normalized actions, exactly
 // like the TikTok bridge does: chat joins, likes and gifts.
 use crate::config::Config;

@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Tiny local HTTP control API. It is intentionally dependency-free: the TikTok bridge,
 // demo controls and external chat adapters POST normalized actions here, and the UI thread
 // drains them through an mpsc channel. Binds to 127.0.0.1 only.

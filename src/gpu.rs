@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // GPU map compositor. Three draws per frame into an off-screen sRGB texture:
 //   1. neutral paper map (pre-rendered base texture)
 //   2. owned county triangles (one draw call, owner read from a 4096x1 R8Uint texture)

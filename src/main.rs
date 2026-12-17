@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// Copyright 2026 Online Tech Support LLC
 //! Territory Wars - State of Emergency: GPU-accelerated TikTok LIVE territory war for 9:16 screens.
 //! Usage: territory-wars [--demo] [--fast] [--port 4131] [--size 1080x1920] [--headless] [--seconds 30]
 

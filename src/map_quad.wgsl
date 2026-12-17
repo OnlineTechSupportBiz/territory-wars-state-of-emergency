@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 struct Camera {
     scale: vec2<f32>,
     offset: vec2<f32>,

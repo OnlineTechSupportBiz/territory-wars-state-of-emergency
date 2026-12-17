@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Native presentation layer: a fixed 1080x1920 stage scaled to the window. The map is composited
 // on the GPU (gpu.rs); every HUD, animation and overlay here is painted directly with egui's
 // painter in stage coordinates, mirroring the web build's CSS/Canvas design.

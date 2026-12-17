@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright 2026 Online Tech Support LLC
 // TikTok LIVE -> Territory Wars - State of Emergency bridge.
 // The only process that knows about tiktok-live-connector. It normalizes every event to a
 // plain action and POSTs it to the native app's local API:

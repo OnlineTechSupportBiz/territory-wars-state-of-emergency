@@ -90,3 +90,7 @@ For developers: `cargo run --release -- --demo --fast` starts a short demo round
 ---
 
 *Made for vertical streams. Built to feel fast. Ready for your chat.*
+
+## License
+
+MIT License. Copyright (c) 2026 Online Tech Support LLC. See [LICENSE](LICENSE).

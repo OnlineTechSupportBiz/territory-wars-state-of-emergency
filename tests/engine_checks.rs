@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 use territory_wars::config::Config;
 use territory_wars::demo::DemoFeed;
 use territory_wars::engine::{Game, Phase};

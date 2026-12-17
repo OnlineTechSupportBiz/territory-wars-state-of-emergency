@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Territory Wars engine. Pure simulation: no sockets, no rendering, no TikTok types.
 // It consumes normalized viewer actions and is driven by tick(now_ms).
 use crate::config::{Config, StrikeCfg};

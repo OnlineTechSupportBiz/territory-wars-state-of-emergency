@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.81"
 description = "Territory Wars - State of Emergency: GPU-accelerated TikTok LIVE territory war for 9:16 screens"
 license = "MIT"
+authors = ["Online Tech Support LLC"]
 
 [[bin]]
 name = "territory-wars"

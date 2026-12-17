@@ -1,3 +1,4 @@
+# Copyright 2026 Online Tech Support LLC
 # Territory Wars - State of Emergency: Windows 11 build helper.
 # Usage (from anywhere):
 #   powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1            # build release

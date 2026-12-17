@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Small deterministic PRNG and numeric helpers shared by the engine and renderer.
 
 #[derive(Clone)]

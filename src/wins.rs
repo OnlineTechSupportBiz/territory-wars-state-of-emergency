@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Daily wins tally stored as JSON next to the executable (or TW_WINS_FILE).
 use crate::config::exe_dir;
 use crate::engine::Game;

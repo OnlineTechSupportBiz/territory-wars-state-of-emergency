@@ -1,4 +1,5 @@
 @echo off
+REM Copyright 2026 Online Tech Support LLC
 setlocal
 cd /d "%~dp0bridge"
 where node >nul 2>nul

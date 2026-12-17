@@ -1,3 +1,4 @@
+// Copyright 2026 Online Tech Support LLC
 // Map data: parses the same map.json / colors.json as the web build, exposes state lookup,
 // builds GPU triangle geometry, and pre-renders the neutral map base and line overlay once.
 use serde::Deserialize;
