@@ -69,6 +69,16 @@ impl Geo {
 fn txt(p: &Painter, g: Geo, x: f32, y: f32, align: Align2, text: &str, family: &'static str, size: f32, color: Color32) -> Rect {
     p.text(g.pt(x, y), align, text, font(family, size * g.s), color)
 }
+/// Draw text with a solid outline: a full ring of outline-coloured copies under the fill.
+fn txt_outlined(p: &Painter, g: Geo, x: f32, y: f32, align: Align2, text: &str, family: &'static str, size: f32, fill: Color32, outline: Color32, width: f32) {
+    for ring in [width, width * 0.55] {
+        for k in 0..16 {
+            let ang = k as f32 * std::f32::consts::TAU / 16.0;
+            txt(p, g, x + ang.cos() * ring, y + ang.sin() * ring, align, text, family, size, outline);
+        }
+    }
+    txt(p, g, x, y, align, text, family, size, fill);
+}
 fn measure(p: &Painter, text: &str, family: &'static str, size: f32, g: Geo) -> f32 {
     p.layout_no_wrap(text.to_string(), font(family, size * g.s), Color32::WHITE).size().x / g.s
 }
@@ -696,12 +706,12 @@ impl TerritoryWarsApp {
         txt(p, g, 1032.0, y0 + 62.0, Align2::RIGHT_CENTER, "DEFENDER", F_T7, 112.0, a(mix(dcol, INK, 0.45), 0.09));
 
         // Main content: state names and troop counts, no tiny labels.
-        let atk_col = Color32::BLACK;
-        let def_col = Color32::BLACK;
-        txt(p, g, 42.0, y0 + 40.0, Align2::LEFT_CENTER, &fit_text(p, &atk.name.to_uppercase(), F_T6, 52.0, g, 370.0), F_T6, 52.0, atk_col);
+        let atk_name = fit_text(p, &atk.name.to_uppercase(), F_T6, 64.0, g, 430.0);
+        txt_outlined(p, g, 42.0, y0 + 38.0, Align2::LEFT_CENTER, &atk_name, F_T6, 64.0, Color32::BLACK, Color32::WHITE, 2.4);
         txt(p, g, 42.0, y0 + 94.0, Align2::LEFT_CENTER, &fmt_num(f.troops_a), F_T6, 46.0, INK);
 
-        txt(p, g, 1038.0, y0 + 40.0, Align2::RIGHT_CENTER, &fit_text(p, &dname.to_uppercase(), F_T6, 52.0, g, 370.0), F_T6, 52.0, def_col);
+        let def_name = fit_text(p, &dname.to_uppercase(), F_T6, 64.0, g, 430.0);
+        txt_outlined(p, g, 1038.0, y0 + 38.0, Align2::RIGHT_CENTER, &def_name, F_T6, 64.0, Color32::BLACK, Color32::WHITE, 2.4);
         txt(p, g, 1038.0, y0 + 94.0, Align2::RIGHT_CENTER, &fmt_num(f.troops_d), F_T6, 46.0, INK);
 
         // VS in the middle, bright against the split.
