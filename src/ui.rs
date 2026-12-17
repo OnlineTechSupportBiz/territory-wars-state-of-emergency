@@ -862,7 +862,7 @@ impl TerritoryWarsApp {
         for m in &self.cfg.likes.heart_milestones {
             let kind = m.kind.to_ascii_lowercase();
             if kind == "nuke" || kind == "jet" {
-                rows.push((heart, if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() }, 0));
+                rows.push((heart, format!("{} {}", fmt_num(m.every as i64), if kind == "nuke" { "NUKE" } else { "JET STRIKE" }), 0));
             } else {
                 rows.push((heart, format!("{} TROOPS", fmt_num(m.amount.round() as i64)), 0));
             }
