@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
-pub const MAX_FEED: usize = 9;
+pub const MAX_FEED: usize = 14;
 
 fn fmt_thousands(n: u64) -> String {
     let digits = n.to_string();

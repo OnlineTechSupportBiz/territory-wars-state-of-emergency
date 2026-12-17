@@ -22,10 +22,10 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 pub const STAGE_W: f32 = 1080.0;
 pub const STAGE_H: f32 = 1920.0;
 const MAP_X: f32 = 22.0;
-const MAP_Y: f32 = 342.0;
+const MAP_Y: f32 = 426.0;
 const MAP_W: f32 = 1036.0;
-const MAP_H: f32 = 752.0;
-const MATCH_Y: f32 = 206.0;
+const MAP_H: f32 = 668.0;
+const MATCH_Y: f32 = 292.0;
 const MATCH_H: f32 = 126.0;
 
 // ---- palette (matches the web build) ---------------------------------------------------------
@@ -80,6 +80,27 @@ fn fit_text(p: &Painter, text: &str, family: &'static str, size: f32, g: Geo, ma
         if measure(p, &cand, family, size, g) <= max_w { return cand; }
     }
     "…".to_string()
+}
+/// Greedy word wrap into at most `max_lines` lines; the last line is fitted with an ellipsis.
+fn wrap_lines(p: &Painter, text: &str, family: &'static str, size: f32, g: Geo, max_w: f32, max_lines: usize) -> Vec<String> {
+    let max_lines = max_lines.max(1);
+    let mut lines: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    for word in text.split_whitespace() {
+        let cand = if cur.is_empty() { word.to_string() } else { format!("{cur} {word}") };
+        if measure(p, &cand, family, size, g) <= max_w || cur.is_empty() {
+            cur = cand;
+        } else {
+            lines.push(std::mem::take(&mut cur));
+            cur = word.to_string();
+        }
+    }
+    if !cur.is_empty() { lines.push(cur); }
+    if lines.len() > max_lines {
+        let tail = lines.split_off(max_lines - 1).join(" ");
+        lines.push(fit_text(p, &tail, family, size, g, max_w));
+    }
+    lines
 }
 fn panel(p: &Painter, g: Geo, r: Rect, fill: Color32, radius: f32, border: Color32) {
     p.rect_filled(r, g.cr(radius), fill);
@@ -542,6 +563,7 @@ impl TerritoryWarsApp {
         self.draw_backdrop(&painter, g, stage);
         let sp = painter.with_clip_rect(stage.intersect(screen));
         self.draw_header(&sp, g, snap, now);
+        self.draw_legend(&sp, g);
         self.draw_matchup(&sp, g, snap, now);
         self.draw_map(ctx, &sp, g, snap, now);
         self.draw_dashboard(&sp, g, snap, now);
@@ -585,23 +607,14 @@ impl TerritoryWarsApp {
         let parts: [(&str, Color32); 3] = [("Comment your ", INK), ("State", GOLD), (" to join", INK)];
         let widths: Vec<f32> = parts.iter().map(|(t, _)| measure(p, t, F_T7, size, g)).collect();
         let total: f32 = widths.iter().sum();
-        // Speech-bubble icon sits just left of the sentence.
-        let bx = 540.0 - (total + 52.0) * 0.5 + 19.0;
-        let by = 16.0 + 36.0;
-        let bubble = Rect::from_min_size(g.pt(bx, by), Vec2::new(36.0 * g.s, 27.0 * g.s));
-        p.rect_filled(bubble, g.cr(9.0), GOLD);
-        filled_poly(p, vec![g.pt(bx + 8.0, by + 25.0), g.pt(bx + 8.0, by + 36.0), g.pt(bx + 20.0, by + 26.0)], GOLD, Stroke::NONE);
-        for k in 0..3 {
-            p.circle_filled(g.pt(bx + 10.0 + k as f32 * 8.0, by + 13.5), 2.5 * g.s, a(rgb(20, 24, 36), 0.9));
-        }
-        let mut x = 540.0 - total * 0.5 + 26.0;
+        let mut x = 540.0 - total * 0.5;
         for ((t, col), w) in parts.iter().zip(widths.iter()) {
-            txt(p, g, x, 16.0 + 63.0, Align2::LEFT_CENTER, t, F_T7, size, *col);
+            txt(p, g, x, 16.0 + 48.0, Align2::LEFT_CENTER, t, F_T7, size, *col);
             x += *w;
         }
 
         // Control row: round pill, clock, likes.
-        let ry = 120.0;
+        let ry = 208.0;
         let round_pill = g.rect(22.0, ry, 250.0, 78.0);
         panel(p, g, round_pill, a(rgb(6, 11, 23), 0.72), 20.0, a(Color32::WHITE, 0.10));
         txt(p, g, 22.0 + 16.0, ry + 18.0, Align2::LEFT_CENTER, "ROUND", F_M4, 9.5, MUTED);
@@ -799,86 +812,103 @@ impl TerritoryWarsApp {
             }
         }
 
-        // Right column: event feed on top, hearts & gifts legend below. The legend is built from
-        // config so the on-screen key always matches what the engine actually awards.
-        let g_cfg = &self.cfg.gifts;
-        let like_each = self.cfg.likes.troops_per_like.round().max(0.0) as i64;
-        let mut key_rows: Vec<(Color32, String, String, u8)> = Vec::new();
-        key_rows.push((EMBER,
-            format!("{} TROOP{}", fmt_num(like_each), if like_each == 1 { "" } else { "S" }),
-            if like_each == 1 { "Each heart you tap adds +1 troop to your state.".to_string() } else { format!("Each heart you tap adds +{} troops to your state.", fmt_num(like_each)) }, 0));
-        for m in &self.cfg.likes.heart_milestones {
-            let kind = m.kind.to_ascii_lowercase();
-            if kind == "nuke" || kind == "jet" {
-                key_rows.push((EMBER,
-                    if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() },
-                    format!("Every {} hearts: {} for your state.", fmt_num(m.every as i64), if kind == "nuke" { "nuke the land leader" } else { "send a jet strike" }), 0));
-            } else {
-                key_rows.push((EMBER,
-                    format!("{} TROOPS", fmt_num(m.amount.round() as i64)),
-                    format!("Every {} hearts: +{} more troops for your state.", fmt_num(m.every as i64), fmt_num(m.amount.round() as i64)), 0));
-            }
-        }
-        let gift_name_of = |names: &[String], fallback: &str| -> String { names.first().cloned().unwrap_or_else(|| fallback.to_string()) };
-        let rose = gift_name_of(&g_cfg.small.names, "Small gift");
-        key_rows.push((rgb(255, 128, 166), "REVIVE A STATE".to_string(), format!("{rose}: brings an eliminated state back."), 1));
-        let crane = gift_name_of(&g_cfg.medium.names, "Medium gift");
-        key_rows.push((CYAN, "JET STRIKE".to_string(), format!("{crane}: jet strike plus a {}s shield wall.", fmt_num(g_cfg.medium.shield_seconds.round() as i64)), 2));
-        let galaxy = gift_name_of(&g_cfg.large.names, "Large gift");
-        key_rows.push((GOLD, "NUKE OR COUNTER".to_string(), format!("{galaxy}: nuke the land leader, or block an incoming nuke."), 3));
-        let key_rows = &key_rows[..key_rows.len().min(6)];
-        let key_row_h = 47.0;
-        let key_h = 11.0 + 38.0 + key_row_h * key_rows.len() as f32 + 34.0 + 11.0;
-        let feed_h = 752.0 - 10.0 - key_h;
-
+        // Right column: the event feed owns the whole column now that the legend moved up top.
+        let feed_h = 752.0;
         let feed = g.rect(545.0, 1104.0, 513.0, feed_h);
         panel(p, g, feed, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        txt(p, g, 545.0 + 14.0, 1104.0 + 11.0 + 12.0, Align2::LEFT_CENTER, "EVENT FEED", F_B8, 22.0, INK);
+        let header_y = 1104.0 + 11.0 + 13.0;
+        txt(p, g, 545.0 + 16.0, header_y, Align2::LEFT_CENTER, "EVENT FEED", F_B8, 25.0, INK);
         // Live dot + label.
         let pulse = 0.55 + 0.45 * ((now as f32 / 1000.0 * 4.0).sin() * 0.5 + 0.5);
-        p.circle_filled(g.pt(545.0 + 513.0 - 48.0, 1104.0 + 11.0 + 12.0), 3.5 * g.s, a(CYAN, pulse));
-        txt(p, g, 545.0 + 513.0 - 14.0, 1104.0 + 11.0 + 12.0, Align2::RIGHT_CENTER, "LIVE", F_M7, 9.5, a(CYAN, 0.95));
-        let fhy = 1104.0 + 11.0 + 22.0 + 8.0;
-        p.line_segment([g.pt(545.0 + 14.0, fhy), g.pt(545.0 + 513.0 - 14.0, fhy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
+        p.circle_filled(g.pt(545.0 + 513.0 - 48.0, header_y), 3.8 * g.s, a(CYAN, pulse));
+        txt(p, g, 545.0 + 513.0 - 16.0, header_y, Align2::RIGHT_CENTER, "LIVE", F_M7, 10.5, a(CYAN, 0.95));
+        let fhy = 1104.0 + 11.0 + 26.0 + 9.0;
+        p.line_segment([g.pt(545.0 + 16.0, fhy), g.pt(545.0 + 513.0 - 16.0, fhy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
         let mut fy = fhy + 10.0;
         if snap.feed.is_empty() {
-            txt(p, g, 545.0 + 256.5, fhy + 80.0, Align2::CENTER_CENTER, "The feed lights up when the war begins.", F_B6, 18.0, a(MUTED, 0.8));
+            txt(p, g, 545.0 + 256.5, fhy + 100.0, Align2::CENTER_CENTER, "The feed lights up when the war begins.", F_B6, 20.0, a(MUTED, 0.8));
         }
-        let feed_rows = (((feed_h - 49.0 - 6.0) / 46.5).floor() as usize).max(1);
+        let row_h = 57.0;
+        let feed_rows = (((feed_h - (fhy - 1104.0) - 18.0) / row_h).floor() as usize).max(1);
+        let text_x = 545.0 + 78.0;
+        let max_w = 545.0 + 513.0 - 16.0 - text_x;
         for item in snap.feed.iter().take(feed_rows) {
             let started = self.feed_slide.get(&item.id).copied().unwrap_or(now - 1000);
             let k = smooth((now - started) as f32 / 220.0);
             let dy = (1.0 - k) * 14.0;
             let col = item.state.map(|i| self.state_color(i)).unwrap_or(CYAN);
-            p.circle_filled(g.pt(545.0 + 14.0 + 4.5, fy + 16.0 + dy), 4.5 * g.s, a(col, 0.55 + 0.45 * k));
+            let lines = wrap_lines(p, &item.text, F_B6, 22.0, g, max_w, 2);
+            let first_off = if lines.len() > 1 { 18.0 } else { row_h * 0.5 };
+            p.circle_filled(g.pt(545.0 + 16.0, fy + row_h * 0.5 + dy), 5.0 * g.s, a(col, 0.55 + 0.45 * k));
             let tstr = chrono::Local.timestamp_millis_opt(item.t).single().map(|d| d.format("%H:%M").to_string()).unwrap_or_else(|| "--:--".to_string());
-            txt(p, g, 545.0 + 26.0, fy + 16.0 + dy, Align2::LEFT_CENTER, &tstr, F_M4, 9.5, a(DIM, 0.9));
+            txt(p, g, 545.0 + 28.0, fy + first_off + dy, Align2::LEFT_CENTER, &tstr, F_M4, 11.5, a(DIM, 0.95));
             let text_col = if item.kind == "eliminate" { rgb(255, 154, 140) } else if item.kind == "win" { GOLD } else { INK };
-            txt(p, g, 545.0 + 82.0, fy + 16.0 + dy, Align2::LEFT_CENTER, &fit_text(p, &item.text, F_B6, 16.0, g, 545.0 + 513.0 - 14.0 - (545.0 + 82.0)), F_B6, 16.0, a(text_col, k));
-            fy += 46.5;
+            for (li, line) in lines.iter().enumerate() {
+                let ly = if lines.len() > 1 { fy + 18.0 + li as f32 * 24.0 } else { fy + row_h * 0.5 };
+                txt(p, g, text_x, ly + dy, Align2::LEFT_CENTER, line, F_B6, 22.0, a(text_col, k));
+            }
+            fy += row_h;
         }
+    }
 
-        let key_y = 1104.0 + feed_h + 10.0;
-        let key = g.rect(545.0, key_y, 513.0, key_h);
-        panel(p, g, key, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        txt(p, g, 545.0 + 14.0, key_y + 11.0 + 12.0, Align2::LEFT_CENTER, "HEARTS & GIFTS LEGEND", F_B8, 22.0, INK);
-        let khy = key_y + 11.0 + 22.0 + 8.0;
-        p.line_segment([g.pt(545.0 + 14.0, khy), g.pt(545.0 + 513.0 - 14.0, khy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
-
-        let mut ky = khy + 6.0;
-        for (col, title, desc, icon) in key_rows.iter() {
-            let rr = g.rect(545.0 + 12.0, ky, 513.0 - 24.0, key_row_h);
-            p.rect_stroke(rr, g.cr(11.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.28)), StrokeKind::Inside);
-            let badge = g.rect(545.0 + 12.0 + 9.0, ky + 5.5, 36.0, 36.0);
-            p.rect_filled(badge, g.cr(10.0), a(*col, 0.16));
-            p.rect_stroke(badge, g.cr(10.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.42)), StrokeKind::Inside);
-            draw_key_icon(p, g, badge.center(), 10.5 * g.s, *col, *icon);
-            let tx = 545.0 + 12.0 + 9.0 + 36.0 + 9.0;
-            txt(p, g, tx, ky + 14.5, Align2::LEFT_CENTER, title, F_B7, 15.5, INK);
-            txt(p, g, tx, ky + 31.5, Align2::LEFT_CENTER, &fit_text(p, desc, F_B6, 14.0, g, 545.0 + 513.0 - 14.0 - tx), F_B6, 14.0, a(MUTED, 0.95));
-            ky += key_row_h;
+    /// Short, config-driven rows for the horizontal legend under the top banner.
+    fn legend_rows(&self) -> Vec<(Color32, String, String, u8)> {
+        let g_cfg = &self.cfg.gifts;
+        let like_each = self.cfg.likes.troops_per_like.round().max(0.0) as i64;
+        let mut rows: Vec<(Color32, String, String, u8)> = Vec::new();
+        rows.push((EMBER,
+            format!("{} TROOP{}", fmt_num(like_each), if like_each == 1 { "" } else { "S" }),
+            if like_each == 1 { "Each heart = +1 troop.".to_string() } else { format!("Each heart = +{} troops.", fmt_num(like_each)) }, 0));
+        for m in &self.cfg.likes.heart_milestones {
+            let kind = m.kind.to_ascii_lowercase();
+            if kind == "nuke" || kind == "jet" {
+                rows.push((EMBER,
+                    if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() },
+                    format!("Every {} hearts launches a {}.", fmt_num(m.every as i64), if kind == "nuke" { "nuke" } else { "jet strike" }), 0));
+            } else {
+                rows.push((EMBER,
+                    format!("{} TROOPS", fmt_num(m.amount.round() as i64)),
+                    format!("Every {} hearts: +{} more troops.", fmt_num(m.every as i64), fmt_num(m.amount.round() as i64)), 0));
+            }
         }
-        txt(p, g, 545.0 + 256.5, key_y + key_h - 17.0, Align2::CENTER_CENTER, "Gifts sent early wait for you. They apply when you join.", F_B6, 14.5, a(MUTED, 0.78));
+        let gift_name_of = |names: &[String], fallback: &str| -> String { names.first().cloned().unwrap_or_else(|| fallback.to_string()) };
+        let rose = gift_name_of(&g_cfg.small.names, "Small gift");
+        rows.push((rgb(255, 128, 166), "REVIVE A STATE".to_string(), format!("{rose}: revives an eliminated state."), 1));
+        let crane = gift_name_of(&g_cfg.medium.names, "Medium gift");
+        rows.push((CYAN, "JET STRIKE".to_string(), format!("{crane}: jet strike plus a {}s shield wall.", fmt_num(g_cfg.medium.shield_seconds.round() as i64)), 2));
+        let galaxy = gift_name_of(&g_cfg.large.names, "Large gift");
+        rows.push((GOLD, "NUKE OR COUNTER".to_string(), format!("{galaxy}: nuke the leader, or block a nuke."), 3));
+        rows.truncate(6);
+        rows
+    }
+
+    /// Horizontal hearts and gifts legend tucked directly under the top banner.
+    fn draw_legend(&self, p: &Painter, g: Geo) {
+        let rows = self.legend_rows();
+        let full = g.rect(22.0, 118.0, 1036.0, 84.0);
+        panel(p, g, full, a(PANEL, 0.94), 20.0, a(Color32::WHITE, 0.09));
+        let n = rows.len().max(1) as f32;
+        let gap = 6.0;
+        let cell_w = (1036.0 - 16.0 - gap * (n - 1.0)) / n;
+        let cell_y = 118.0 + 6.0;
+        let cell_h = 72.0;
+        for (i, (col, title, desc, icon)) in rows.iter().enumerate() {
+            let cx = 22.0 + 8.0 + i as f32 * (cell_w + gap);
+            let cell = g.rect(cx, cell_y, cell_w, cell_h);
+            p.rect_filled(cell, g.cr(12.0), a(*col, 0.055));
+            p.rect_stroke(cell, g.cr(12.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.30)), StrokeKind::Inside);
+            let badge = g.rect(cx + 7.0, cell_y + 6.0, 30.0, 30.0);
+            p.rect_filled(badge, g.cr(9.0), a(*col, 0.16));
+            p.rect_stroke(badge, g.cr(9.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.42)), StrokeKind::Inside);
+            draw_key_icon(p, g, badge.center(), 9.4 * g.s, *col, *icon);
+            let tx = cx + 43.0;
+            let title_fit = fit_text(p, title, F_B7, 13.5, g, cell_w - 43.0 - 6.0);
+            txt(p, g, tx, cell_y + 21.0, Align2::LEFT_CENTER, &title_fit, F_B7, 13.5, INK);
+            let lines = wrap_lines(p, desc, F_B6, 12.0, g, cell_w - 14.0, 2);
+            for (li, line) in lines.iter().enumerate() {
+                txt(p, g, cx + 7.0, cell_y + 41.0 + li as f32 * 16.0, Align2::LEFT_CENTER, line, F_B6, 12.0, a(MUTED, 0.95));
+            }
+        }
     }
 
     fn draw_ticker(&self, p: &Painter, g: Geo, snap: &Snapshot, now: i64) {
