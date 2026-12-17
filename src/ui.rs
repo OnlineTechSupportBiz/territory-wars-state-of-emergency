@@ -21,10 +21,10 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 pub const STAGE_W: f32 = 1080.0;
 pub const STAGE_H: f32 = 1920.0;
 const MAP_X: f32 = 22.0;
-const MAP_Y: f32 = 426.0;
+const MAP_Y: f32 = 486.0;
 const MAP_W: f32 = 1036.0;
-const MAP_H: f32 = 880.0;
-const MATCH_Y: f32 = 292.0;
+const MAP_H: f32 = 820.0;
+const MATCH_Y: f32 = 352.0;
 const MATCH_H: f32 = 126.0;
 const DASH_Y: f32 = 1316.0;
 const DASH_H: f32 = 540.0;
@@ -614,47 +614,55 @@ impl TerritoryWarsApp {
             x += *w;
         }
 
-        // Control row: round pill, clock, likes.
-        let ry = 208.0;
-        let round_pill = g.rect(22.0, ry, 250.0, 78.0);
-        panel(p, g, round_pill, a(rgb(6, 11, 23), 0.72), 20.0, a(Color32::WHITE, 0.10));
-        txt(p, g, 22.0 + 16.0, ry + 18.0, Align2::LEFT_CENTER, "ROUND", F_M4, 9.5, MUTED);
-        txt(p, g, 22.0 + 16.0, ry + 48.0, Align2::LEFT_CENTER, &format!("{}", snap.round_no), F_T6, 40.0, INK);
+        // Open status row: no boxes, big type, and just enough height to stay readable on a phone.
+        let ry = 260.0;
+        // Left: round and phase.
+        let big_round = format!("ROUND {}", snap.round_no);
+        txt(p, g, 22.0, ry + 38.0, Align2::LEFT_CENTER, &big_round, F_B8, 44.0, INK);
+        let rw = measure(p, &big_round, F_B8, 44.0, g);
         let (phase_label, phase_col) = match snap.phase {
             Phase::Mustering => ("MUSTERING", CYAN),
             Phase::Battle => ("BATTLE", GOLD),
             Phase::Ended => ("PODIUM", EMBER),
         };
-        p.circle_filled(g.pt(22.0 + 250.0 - 16.0 - measure(p, phase_label, F_B8, 17.0, g), ry + 49.0), 3.4 * g.s, a(phase_col, 0.6 + 0.4 * pulse));
-        txt(p, g, 22.0 + 250.0 - 16.0, ry + 49.0, Align2::RIGHT_CENTER, phase_label, F_B8, 17.0, phase_col);
+        txt(p, g, 22.0 + rw + 14.0, ry + 38.0, Align2::LEFT_CENTER, phase_label, F_B8, 29.0, phase_col);
 
-        let clock = g.rect(427.0, ry, 226.0, 78.0);
-        panel(p, g, clock, a(rgb(6, 11, 23), 0.72), 20.0, a(Color32::WHITE, 0.10));
+        // Center: clock.
         let (label, col) = match snap.phase {
             Phase::Mustering => ("OPENING BELL", INK),
-            Phase::Battle => ("TIME LEFT", if snap.phase_remaining_ms <= 10_000 { GOLD } else { INK }),
-            Phase::Ended => ("NEXT ROUND", CYAN),
+            Phase::Battle => ("TIME LEFT", MUTED),
+            Phase::Ended => ("NEXT ROUND", MUTED),
         };
-        txt(p, g, 540.0, ry + 17.0, Align2::CENTER_CENTER, label, F_M4, 9.5, MUTED);
-        txt(p, g, 540.0, ry + 47.0, Align2::CENTER_CENTER, &fmt_clock(snap.phase_remaining_ms), F_T6, 52.0, col);
+        let soft = mix(MUTED, INK, 0.35);
+        txt(p, g, 540.0, ry + 9.5, Align2::CENTER_CENTER, label, F_B8, 20.0, soft);
+        let clock_col = if snap.phase == Phase::Battle && snap.phase_remaining_ms <= 10_000 { GOLD } else { col };
+        txt(p, g, 540.0, ry + 45.0, Align2::CENTER_CENTER, &fmt_clock(snap.phase_remaining_ms), F_T7, 60.0, clock_col);
 
-        let likes = g.rect(792.0, ry, 266.0, 78.0);
-        panel(p, g, likes, a(rgb(6, 11, 23), 0.72), 20.0, a(Color32::WHITE, 0.10));
-        let hx = 792.0 + 27.0; let hy = ry + 37.0;
-        let hc = rgb(255, 99, 99);
-        p.circle_filled(g.pt(hx - 5.6, hy - 3.5), 6.0 * g.s, hc);
-        p.circle_filled(g.pt(hx + 5.6, hy - 3.5), 6.0 * g.s, hc);
-        p.add(Shape::convex_polygon(vec![g.pt(hx - 11.2, hy - 0.2), g.pt(hx + 11.2, hy - 0.2), g.pt(hx, hy + 10.6)], hc, Stroke::NONE));
-        txt(p, g, 792.0 + 52.0, ry + 17.0, Align2::LEFT_CENTER, "LIKES", F_M4, 9.5, MUTED);
+        // Right: hearts and progress.
+        let right = 1058.0;
+        let left_g = right - 210.0;
+        txt(p, g, left_g, ry + 9.5, Align2::LEFT_CENTER, "LIKES", F_B8, 21.0, soft);
         let per_like = snap.likes.per_like as i64;
-        txt(p, g, 792.0 + 250.0, ry + 17.0, Align2::RIGHT_CENTER, &format!("+{} TROOP{} EACH", fmt_num(per_like), if per_like == 1 { "" } else { "S" }), F_M4, 9.5, GOLD);
-        txt(p, g, 792.0 + 52.0, ry + 39.0, Align2::LEFT_CENTER, &fmt_num(snap.likes.total as i64), F_T6, 32.0, INK);
-        let bar = g.rect(792.0 + 52.0, ry + 62.0, 198.0, 5.0);
+        txt(p, g, right, ry + 9.5, Align2::RIGHT_CENTER, &format!("+{} TROOP{} EACH", fmt_num(per_like), if per_like == 1 { "" } else { "S" }), F_B8, 21.0, mix(GOLD, INK, 0.35));
+        let total_s = fmt_num(snap.likes.total as i64);
+        let nw = measure(p, &total_s, F_T7, 58.0, g);
+        txt(p, g, right, ry + 42.0, Align2::RIGHT_CENTER, &total_s, F_T7, 58.0, INK);
+        let hx = right - nw - 24.0;
+        let hy = ry + 41.0;
+        let hc = rgb(255, 99, 99);
+        p.circle_filled(g.pt(hx - 7.8, hy - 5.0), 8.4 * g.s, hc);
+        p.circle_filled(g.pt(hx + 7.8, hy - 5.0), 8.4 * g.s, hc);
+        p.add(Shape::convex_polygon(vec![g.pt(hx - 15.6, hy), g.pt(hx + 15.6, hy), g.pt(hx, hy + 16.0)], hc, Stroke::NONE));
+        let bar = g.rect(right - 210.0, ry + 64.0, 210.0, 6.0);
         p.rect_filled(bar, g.cr(4.0), a(Color32::WHITE, 0.10));
         let frac = if snap.likes.every > 0 { (snap.likes.meter as f32 / snap.likes.every as f32).clamp(0.0, 1.0) } else { 0.0 };
         if frac > 0.0 {
             let fill = Rect::from_min_size(bar.min, Vec2::new(bar.width() * frac, bar.height()));
             p.rect_filled(fill, g.cr(4.0), GOLD);
+        }
+        // Faint dividers group the three readouts without drawing boxes.
+        for dx in [342.0_f32, 738.0] {
+            p.line_segment([g.pt(dx, ry + 8.0), g.pt(dx, ry + 64.0)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.10)));
         }
     }
 
@@ -863,50 +871,37 @@ impl TerritoryWarsApp {
             if kind == "nuke" || kind == "jet" {
                 rows.push((EMBER,
                     if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() },
-                    format!("Every {} hearts launches a {}.", fmt_num(m.every as i64), if kind == "nuke" { "nuke" } else { "jet strike" }), 0));
+                    format!("Every {} hearts = {}.", fmt_num(m.every as i64), if kind == "nuke" { "nuke" } else { "jet strike" }), 0));
             } else {
                 rows.push((EMBER,
                     format!("{} TROOPS", fmt_num(m.amount.round() as i64)),
-                    format!("Every {} hearts: +{} more troops.", fmt_num(m.every as i64), fmt_num(m.amount.round() as i64)), 0));
+                    format!("Every {} hearts = +{} troops.", fmt_num(m.every as i64), fmt_num(m.amount.round() as i64)), 0));
             }
         }
         let gift_name_of = |names: &[String], fallback: &str| -> String { names.first().cloned().unwrap_or_else(|| fallback.to_string()) };
         let rose = gift_name_of(&g_cfg.small.names, "Small gift");
-        rows.push((rgb(255, 128, 166), "REVIVE A STATE".to_string(), format!("{rose}: revives an eliminated state."), 1));
+        rows.push((rgb(255, 128, 166), "REVIVE A STATE".to_string(), format!("{rose} brings a state back."), 1));
         let crane = gift_name_of(&g_cfg.medium.names, "Medium gift");
-        rows.push((CYAN, "JET STRIKE".to_string(), format!("{crane}: jet strike plus a {}s shield wall.", fmt_num(g_cfg.medium.shield_seconds.round() as i64)), 2));
+        rows.push((CYAN, "JET STRIKE".to_string(), format!("{crane}: jet strike + {}s shield.", fmt_num(g_cfg.medium.shield_seconds.round() as i64)), 2));
         let galaxy = gift_name_of(&g_cfg.large.names, "Large gift");
-        rows.push((GOLD, "NUKE OR COUNTER".to_string(), format!("{galaxy}: nuke the leader, or block a nuke."), 3));
+        rows.push((GOLD, "NUKE OR COUNTER".to_string(), format!("{galaxy}: nuke the leader or block."), 3));
         rows.truncate(6);
         rows
     }
 
-    /// Horizontal hearts and gifts legend tucked directly under the top banner.
+    /// Borderless, neutral-colour legend under the banner: 2 rows of 3 with large, readable type.
     fn draw_legend(&self, p: &Painter, g: Geo) {
         let rows = self.legend_rows();
-        let full = g.rect(22.0, 118.0, 1036.0, 84.0);
-        panel(p, g, full, a(PANEL, 0.94), 20.0, a(Color32::WHITE, 0.09));
-        let n = rows.len().max(1) as f32;
-        let gap = 6.0;
-        let cell_w = (1036.0 - 16.0 - gap * (n - 1.0)) / n;
-        let cell_y = 118.0 + 6.0;
-        let cell_h = 72.0;
-        for (i, (col, title, desc, icon)) in rows.iter().enumerate() {
-            let cx = 22.0 + 8.0 + i as f32 * (cell_w + gap);
-            let cell = g.rect(cx, cell_y, cell_w, cell_h);
-            p.rect_filled(cell, g.cr(12.0), a(*col, 0.055));
-            p.rect_stroke(cell, g.cr(12.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.30)), StrokeKind::Inside);
-            let badge = g.rect(cx + 7.0, cell_y + 6.0, 30.0, 30.0);
-            p.rect_filled(badge, g.cr(9.0), a(*col, 0.16));
-            p.rect_stroke(badge, g.cr(9.0), Stroke::new((1.0 * g.s).max(1.0), a(*col, 0.42)), StrokeKind::Inside);
-            draw_key_icon(p, g, badge.center(), 9.4 * g.s, *col, *icon);
-            let tx = cx + 43.0;
-            let title_fit = fit_text(p, title, F_B7, 13.5, g, cell_w - 43.0 - 6.0);
-            txt(p, g, tx, cell_y + 21.0, Align2::LEFT_CENTER, &title_fit, F_B7, 13.5, INK);
-            let lines = wrap_lines(p, desc, F_B6, 12.0, g, cell_w - 14.0, 2);
-            for (li, line) in lines.iter().enumerate() {
-                txt(p, g, cx + 7.0, cell_y + 41.0 + li as f32 * 16.0, Align2::LEFT_CENTER, line, F_B6, 12.0, a(MUTED, 0.95));
-            }
+        let cols = 3usize;
+        let col_w = 1036.0 / cols as f32;
+        let row_h = 68.0;
+        for (i, (_col, title, desc, icon)) in rows.iter().enumerate() {
+            let cx = 22.0 + (i % cols) as f32 * col_w;
+            let y0 = 118.0 + (i / cols) as f32 * row_h;
+            // Plain gold icon, no badge and no per-item color coding.
+            draw_key_icon(p, g, g.pt(cx + 28.0, y0 + 34.0), 13.5 * g.s, GOLD, *icon);
+            txt(p, g, cx + 64.0, y0 + 20.0, Align2::LEFT_CENTER, title, F_B8, 31.0, INK);
+            txt(p, g, cx + 64.0, y0 + 50.0, Align2::LEFT_CENTER, desc, F_B6, 20.5, mix(MUTED, INK, 0.25));
         }
     }
 
@@ -947,7 +942,7 @@ fn draw_key_icon(p: &Painter, _g: Geo, c: Pos2, u: f32, col: Color32, icon: u8) 
     match icon {
         0 => {
             // heart
-            let hc = rgb(255, 99, 99);
+            let hc = col;
             p.circle_filled(Pos2::new(c.x - 0.42 * u, c.y - 0.26 * u), 0.46 * u, hc);
             p.circle_filled(Pos2::new(c.x + 0.42 * u, c.y - 0.26 * u), 0.46 * u, hc);
             filled_poly(p, vec![Pos2::new(c.x - 0.86 * u, c.y - 0.03 * u), Pos2::new(c.x + 0.86 * u, c.y - 0.03 * u), Pos2::new(c.x, c.y + 0.82 * u)], hc, Stroke::NONE);
@@ -959,8 +954,8 @@ fn draw_key_icon(p: &Painter, _g: Geo, c: Pos2, u: f32, col: Color32, icon: u8) 
                 p.circle_filled(Pos2::new(c.x + ang.cos() * 0.38 * u, c.y - 0.18 * u + ang.sin() * 0.32 * u), 0.42 * u, a(col, 0.85));
             }
             p.circle_filled(Pos2::new(c.x, c.y - 0.16 * u), 0.29 * u, mix(col, INK, 0.38));
-            p.line_segment([Pos2::new(c.x, c.y + 0.18 * u), Pos2::new(c.x + 0.08 * u, c.y + 0.95 * u)], Stroke::new((0.15 * u).max(1.0), rgb(110, 200, 130)));
-            filled_poly(p, vec![Pos2::new(c.x + 0.08 * u, c.y + 0.56 * u), Pos2::new(c.x + 0.62 * u, c.y + 0.36 * u), Pos2::new(c.x + 0.5 * u, c.y + 0.74 * u)], a(rgb(110, 200, 130), 0.9), Stroke::NONE);
+            p.line_segment([Pos2::new(c.x, c.y + 0.18 * u), Pos2::new(c.x + 0.08 * u, c.y + 0.95 * u)], Stroke::new((0.15 * u).max(1.0), mix(col, INK, 0.12)));
+            filled_poly(p, vec![Pos2::new(c.x + 0.08 * u, c.y + 0.56 * u), Pos2::new(c.x + 0.62 * u, c.y + 0.36 * u), Pos2::new(c.x + 0.5 * u, c.y + 0.74 * u)], a(mix(col, INK, 0.12), 0.9), Stroke::NONE);
         }
         2 => {
             // origami paper crane (jet strike)
