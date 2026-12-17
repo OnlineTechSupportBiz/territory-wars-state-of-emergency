@@ -1761,7 +1761,9 @@ impl TerritoryWarsApp {
         // Solid gold pill with near-black text so the label stays readable on every gift color.
         p.rect_filled(pill, g.cr(12.0), a(GOLD, 0.97 * alpha));
         p.rect_stroke(pill, g.cr(12.0), Stroke::new((1.2 * g.s).max(1.0), a(rgb(255, 241, 196), 0.85 * alpha)), StrokeKind::Inside);
-        txt(p, g, pill.center().x / g.s, by + bh * 0.5 - 1.0, Align2::CENTER_CENTER, label, F_T6, 27.0, a(rgb(20, 17, 10), alpha));
+        // Teko's ink sits a little above and left of its layout box; nudge so the badge padding is even on all sides.
+        let ty = pill.center().y / g.s + 1.5;
+        txt(p, g, pill.center().x / g.s + 0.5, ty, Align2::CENTER_CENTER, label, F_T6, 27.0, a(rgb(20, 17, 10), alpha));
     }
 
     fn draw_winner(&mut self, p: &Painter, g: Geo, snap: &Snapshot, res: &RoundResult, now: i64, map_rect: Rect, time: f32) {
