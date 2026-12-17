@@ -54,6 +54,7 @@ That is the whole key. It is built into the screen too, so new viewers learn the
 ## Built to feel unreasonably smooth
 
 - **Native desktop app, not a browser tab.** The map and every animation are drawn by the graphics card. It opens fast, stays smooth and captures cleanly.
+- **Tested on real Windows 11.** The downloadable Windows build was run on a physical Windows 11 machine and worked out of the box. Linux builds are included too.
 - **Made for 9:16.** It opens as a 1080 x 1920 vertical stage. Drop it into OBS as a Window Capture, or put it on a vertical monitor, and you are ready to stream.
 - **Demo mode is one click.** Fake viewers join, spam hearts and send gifts, so you can watch a full round, test your overlays and practise your commentary before you go live. A fast demo round takes about 85 seconds.
 - **TikTok stays at arm's length.** The app runs on its own. A small helper connects your TikTok LIVE chat when you are ready, so a hiccup on one side never takes down the other.

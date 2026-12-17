@@ -100,13 +100,13 @@ Output: `target/x86_64-pc-windows-gnu/release/territory-wars.exe`.
 
 ### What has been verified for Windows
 
-- `cargo zigbuild --target x86_64-pc-windows-gnu --release` links a real PE32+ x86-64 Windows GUI executable.
-- That .exe was run under Wine on Linux:
+- **Physical Windows 11:** the released `territory-wars.exe` was run on a real Windows 11 machine and worked: the full window UI rendered and the game ran normally.
+- `cargo zigbuild --target x86_64-pc-windows-gnu --release` links a real PE32+ x86-64 Windows GUI executable, and that .exe was also verified under Wine on Linux:
   - `--headless --demo --fast --seconds 100` completed round 1, started round 2, and produced captures, strikes and a winner.
-  - The full window UI was launched under Xvfb + Wine and rendered the top banner, status row, matchup, map, leaderboard, feed, hearts & gifts legend and ticker correctly (screenshot: `screenshot-windows.png`).
+  - The full window UI launched under Xvfb + Wine and rendered the top banner, status row, matchup, map, leaderboard, feed, hearts & gifts legend and ticker correctly (screenshot: `screenshot-windows.png`).
 - A GitHub Actions workflow (`.github/workflows/windows.yml`) runs `cargo test --locked`, `cargo build --release --locked`, a headless demo smoke test and packages the portable folder on `windows-latest`.
 
-Honest caveat: the MSVC toolchain was not run on a real Windows machine in this Linux workspace. A bare `cargo check --target x86_64-pc-windows-msvc` now stops at `ring`'s build script because `lib.exe` is absent here; `ring` comes from the HTTPS avatar loader and builds normally on Windows 11 with the standard Rust MSVC prerequisites (Visual Studio Build Tools). The GNU-target exe above is a complete Windows build that was actually run. The PowerShell helper and the CI workflow are the MSVC build paths to use on Windows; if MSVC linking ever fails there, `rustup toolchain install stable-gnu` followed by `cargo build --release` is a drop-in fallback.
+Build note: the downloadable Windows exe is cross-compiled from Linux with Zig. Building from source on Windows 11 uses `scripts\build-windows.ps1` (or plain `cargo build --release`) with the default Rust MSVC toolchain. On Linux, a bare `cargo check --target x86_64-pc-windows-msvc` stops at `ring`'s build script because `lib.exe` is absent; that does not affect Windows builds, where the MSVC prerequisites supply it. If MSVC linking ever fails on a Windows machine, `rustup toolchain install stable-gnu` followed by `cargo build --release` is a drop-in fallback.
 
 ### Windows details
 
