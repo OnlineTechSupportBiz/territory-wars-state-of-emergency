@@ -696,8 +696,8 @@ impl TerritoryWarsApp {
         txt(p, g, 1032.0, y0 + 62.0, Align2::RIGHT_CENTER, "DEFENDER", F_T7, 112.0, a(mix(dcol, INK, 0.45), 0.09));
 
         // Main content: state names and troop counts, no tiny labels.
-        let atk_col = mix(ac, INK, 0.32);
-        let def_col = mix(dcol, INK, 0.32);
+        let atk_col = Color32::BLACK;
+        let def_col = Color32::BLACK;
         txt(p, g, 42.0, y0 + 40.0, Align2::LEFT_CENTER, &fit_text(p, &atk.name.to_uppercase(), F_T6, 52.0, g, 370.0), F_T6, 52.0, atk_col);
         txt(p, g, 42.0, y0 + 94.0, Align2::LEFT_CENTER, &fmt_num(f.troops_a), F_T6, 46.0, INK);
 
