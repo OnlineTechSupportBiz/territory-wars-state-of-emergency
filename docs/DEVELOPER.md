@@ -130,7 +130,7 @@ node tiktok-bridge.mjs --user YOUR_TIKTOK_HANDLE --api http://127.0.0.1:4131
 - One state per viewer per round. Joining an already claimed state adds troops instead.
 - Hearts (likes) follow the on-screen legend: every heart adds 1 troop to the liker's state, every 100 hearts adds 100 more troops, and every 5,000 hearts launches a nuke for that state (or the land leader if the liker has no state).
 - Gifts are classified by name first, then by coin value. **Rose** (small) adds troops and revives an eliminated state. **Paper Crane** (medium) adds troops, raises a shield wall and sends a jet strike. **Galaxy** (large) adds troops and either launches a nuke or blocks one already inbound to the state. Gifts from viewers with no state, or sent between rounds, are banked and applied when they join.
-- The bottom-right **HEARTS & GIFTS LEGEND** is generated from config, so it always matches what the engine awards.
+- The **HEARTS & GIFTS LEGEND** under the top banner is generated from config, so it always matches what the engine awards.
 - Avatar images load from the URL supplied by the bridge; until one has loaded (or if the network blocks it) the UI shows a coloured initials disc.
 
 The bridge self-test checks normalisation without a TikTok connection:

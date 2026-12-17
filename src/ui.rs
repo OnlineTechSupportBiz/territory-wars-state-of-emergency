@@ -13,7 +13,6 @@ use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Mesh, Painter, Pos2, Rect,
     Shape, Stroke, StrokeKind, UserData, Vec2, ViewportCommand,
 };
-use chrono::TimeZone;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -24,9 +23,11 @@ pub const STAGE_H: f32 = 1920.0;
 const MAP_X: f32 = 22.0;
 const MAP_Y: f32 = 426.0;
 const MAP_W: f32 = 1036.0;
-const MAP_H: f32 = 668.0;
+const MAP_H: f32 = 880.0;
 const MATCH_Y: f32 = 292.0;
 const MATCH_H: f32 = 126.0;
+const DASH_Y: f32 = 1316.0;
+const DASH_H: f32 = 540.0;
 
 // ---- palette (matches the web build) ---------------------------------------------------------
 const INK: Color32 = Color32::from_rgb(246, 241, 230);
@@ -727,15 +728,16 @@ impl TerritoryWarsApp {
 
     // ---- dashboard ---------------------------------------------------------------------------
     fn draw_dashboard(&self, p: &Painter, g: Geo, snap: &Snapshot, now: i64) {
-        // Left column: leaderboard on top, wins strip below.
-        let board = g.rect(22.0, 1104.0, 513.0, 630.0);
+        // Bottom section: taller type, fewer sub-labels, and 212px less overall height than before.
+        let board_h = DASH_H - 10.0 - 92.0;
+        let board = g.rect(22.0, DASH_Y, 513.0, board_h);
         panel(p, g, board, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        txt(p, g, 22.0 + 14.0, 1104.0 + 11.0 + 12.0, Align2::LEFT_CENTER, "TOP 5", F_B8, 22.0, INK);
-        let tw = measure(p, "TOP 5", F_B8, 22.0, g);
-        txt(p, g, 22.0 + 14.0 + tw + 9.0, 1104.0 + 11.0 + 15.0, Align2::LEFT_CENTER, "BY LAND", F_B6, 15.5, MUTED);
-        txt(p, g, 22.0 + 513.0 - 14.0, 1104.0 + 11.0 + 13.0, Align2::RIGHT_CENTER, "COUNTIES HELD", F_M4, 9.5, a(MUTED, 0.85));
-        let hy = 1104.0 + 11.0 + 22.0 + 8.0;
-        p.line_segment([g.pt(22.0 + 14.0, hy), g.pt(22.0 + 513.0 - 14.0, hy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
+        txt(p, g, 22.0 + 16.0, DASH_Y + 11.0 + 14.0, Align2::LEFT_CENTER, "TOP 5", F_B8, 30.0, INK);
+        let tw = measure(p, "TOP 5", F_B8, 30.0, g);
+        txt(p, g, 22.0 + 16.0 + tw + 10.0, DASH_Y + 11.0 + 17.0, Align2::LEFT_CENTER, "BY LAND", F_B6, 20.0, MUTED);
+        txt(p, g, 22.0 + 513.0 - 16.0, DASH_Y + 11.0 + 15.0, Align2::RIGHT_CENTER, "COUNTIES", F_M4, 12.5, a(MUTED, 0.85));
+        let hy = DASH_Y + 11.0 + 28.0 + 9.0;
+        p.line_segment([g.pt(22.0 + 16.0, hy), g.pt(22.0 + 513.0 - 16.0, hy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
 
         let mut rows: Vec<usize> = snap.states.iter().filter(|s| s.land > 0 && s.joined && s.alive).map(|s| s.i).collect();
         rows.sort_by(|&x, &y| {
@@ -745,8 +747,8 @@ impl TerritoryWarsApp {
         rows.truncate(5);
         let max_land = rows.first().map(|&i| snap.states[i].land).unwrap_or(1).max(1);
         let top = hy + 8.0;
-        let gap = 7.0;
-        let row_h = (1104.0 + 630.0 - 12.0 - top - gap * 4.0) / 5.0;
+        let gap = 6.0;
+        let row_h = (board_h - (top - DASH_Y) - 10.0 - gap * 4.0) / 5.0;
         for k in 0..5 {
             let ry = top + k as f32 * (row_h + gap);
             let rr = g.rect(22.0 + 12.0, ry, 513.0 - 24.0, row_h);
@@ -759,15 +761,13 @@ impl TerritoryWarsApp {
                 p.rect_filled(rr, g.cr(14.0), bg);
                 p.rect_stroke(rr, g.cr(14.0), Stroke::new((1.0 * g.s).max(1.0), a(col, if lead { 0.55 } else { 0.28 })), StrokeKind::Inside);
                 let cy = ry + row_h * 0.5;
-                txt(p, g, 22.0 + 12.0 + 7.0 + 16.0, cy - 2.0, Align2::CENTER_CENTER, &format!("{}", k + 1), F_T5, 40.0, a(col, 0.92));
-                p.circle_filled(g.pt(22.0 + 12.0 + 7.0 + 38.0 + 10.0 + 5.0, cy - 10.0), 5.0 * g.s, col);
-                let info_x = 22.0 + 12.0 + 7.0 + 38.0 + 10.0 + 9.0 + 10.0;
-                let avail = (22.0 + 12.0 + 513.0 - 24.0 - 112.0) - info_x;
-                txt(p, g, info_x, cy - 16.0, Align2::LEFT_CENTER, &fit_text(p, &info.name.to_uppercase(), F_B8, 25.0, g, avail.max(80.0)), F_B8, 25.0, INK);
-                txt(p, g, info_x, cy + 13.0, Align2::LEFT_CENTER, &format!("{} TROOPS", fmt_num(st.troops)), F_M4, 10.0, a(MUTED, 0.9));
+                txt(p, g, 22.0 + 12.0 + 26.0, cy - 1.0, Align2::CENTER_CENTER, &format!("{}", k + 1), F_T5, 50.0, a(col, 0.92));
+                p.circle_filled(g.pt(22.0 + 12.0 + 60.0, cy), 7.0 * g.s, col);
+                let info_x = 22.0 + 12.0 + 76.0;
                 let right = 22.0 + 12.0 + 513.0 - 24.0 - 12.0;
-                txt(p, g, right, cy - 12.0, Align2::RIGHT_CENTER, &fmt_num(st.land as i64), F_T6, 37.0, INK);
-                txt(p, g, right, cy + 13.0, Align2::RIGHT_CENTER, &format!("{} JOIN{}", st.joins, if st.joins == 1 { "" } else { "S" }), F_M4, 9.0, a(MUTED, 0.8));
+                let avail = (right - 100.0) - info_x;
+                txt(p, g, info_x, cy, Align2::LEFT_CENTER, &fit_text(p, &info.name.to_uppercase(), F_B8, 37.0, g, avail.max(80.0)), F_B8, 37.0, INK);
+                txt(p, g, right, cy, Align2::RIGHT_CENTER, &fmt_num(st.land as i64), F_T6, 54.0, INK);
                 let bw = (rr.width() - 2.0 * g.s) * (st.land as f32 / max_land as f32).clamp(0.02, 1.0);
                 let bar = Rect::from_min_size(Pos2::new(rr.min.x + 1.0 * g.s, rr.max.y - 4.0 * g.s), Vec2::new(bw.max(3.0 * g.s), 2.5 * g.s));
                 p.rect_filled(bar, g.cr(2.0), col);
@@ -775,77 +775,76 @@ impl TerritoryWarsApp {
                 p.rect_filled(rr, g.cr(14.0), a(Color32::WHITE, 0.022));
                 p.rect_stroke(rr, g.cr(14.0), Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.07)), StrokeKind::Inside);
                 let cy = ry + row_h * 0.5;
-                txt(p, g, 22.0 + 12.0 + 7.0 + 16.0, cy - 2.0, Align2::CENTER_CENTER, &format!("{}", k + 1), F_T5, 40.0, a(DIM, 0.55));
-                txt(p, g, 22.0 + 12.0 + 80.0, cy - 16.0, Align2::LEFT_CENTER, "OPEN SLOT", F_B8, 23.0, a(MUTED, 0.55));
-                txt(p, g, 22.0 + 12.0 + 80.0, cy + 13.0, Align2::LEFT_CENTER, "Comment a state to claim it", F_M4, 9.5, a(DIM, 0.75));
+                txt(p, g, 22.0 + 12.0 + 26.0, cy - 1.0, Align2::CENTER_CENTER, &format!("{}", k + 1), F_T5, 50.0, a(DIM, 0.55));
+                txt(p, g, 22.0 + 12.0 + 76.0, cy - 12.0, Align2::LEFT_CENTER, "OPEN SLOT", F_B8, 31.0, a(MUTED, 0.55));
+                txt(p, g, 22.0 + 12.0 + 76.0, cy + 17.0, Align2::LEFT_CENTER, "Comment a state to claim it", F_M4, 13.5, a(DIM, 0.75));
             }
         }
 
         // Wins today.
-        let wins = g.rect(22.0, 1744.0, 513.0, 112.0);
+        let wins_h = 92.0;
+        let wins = g.rect(22.0, DASH_Y + board_h + 10.0, 513.0, wins_h);
         panel(p, g, wins, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        txt(p, g, 22.0 + 14.0, 1744.0 + 11.0 + 12.0, Align2::LEFT_CENTER, "WINS TODAY", F_B8, 22.0, INK);
-        txt(p, g, 22.0 + 513.0 - 14.0, 1744.0 + 11.0 + 13.0, Align2::RIGHT_CENTER, &format!("ROUND {}", snap.round_no), F_M4, 9.5, a(MUTED, 0.85));
-        let wy = 1744.0 + 11.0 + 22.0 + 8.0;
-        p.line_segment([g.pt(22.0 + 14.0, wy), g.pt(22.0 + 513.0 - 14.0, wy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
+        txt(p, g, 22.0 + 16.0, wins.min.y / g.s + 11.0 + 12.0, Align2::LEFT_CENTER, "WINS TODAY", F_B8, 23.0, INK);
+        txt(p, g, 22.0 + 513.0 - 16.0, wins.min.y / g.s + 11.0 + 13.0, Align2::RIGHT_CENTER, &format!("ROUND {}", snap.round_no), F_M4, 11.5, a(MUTED, 0.85));
+        let wy = wins.min.y / g.s + 11.0 + 24.0 + 8.0;
+        p.line_segment([g.pt(22.0 + 16.0, wy), g.pt(22.0 + 513.0 - 16.0, wy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
         if snap.wins_today.is_empty() {
-            txt(p, g, 22.0 + 256.5, 1744.0 + 38.0 + 33.0, Align2::CENTER_CENTER, "No winners yet. The first round is wide open.", F_B6, 18.0, a(MUTED, 0.8));
+            txt(p, g, 22.0 + 256.5, wins.min.y / g.s + 64.0, Align2::CENTER_CENTER, "No winners yet. First round is wide open.", F_B6, 21.0, a(MUTED, 0.85));
         } else {
-            let mut x = 22.0 + 14.0;
-            let y = wy + 9.0;
+            let mut x = 22.0 + 16.0;
+            let y = wy + 7.0;
             for w in &snap.wins_today {
                 let info = &self.map.states[w.state];
                 let col = rgb(info.color[0], info.color[1], info.color[2]);
                 let ab = &info.abbr;
                 let cnt = format!("×{}", w.wins);
-                let tw = measure(p, ab, F_B8, 19.0, g) + 13.0 + measure(p, &cnt, F_T6, 23.0, g);
-                let cw = 10.0 + 9.0 + 7.0 + tw + 10.0;
-                if x + cw > 22.0 + 513.0 - 14.0 { break; }
-                let chip = g.rect(x, y, cw, 44.0);
-                p.rect_filled(chip, g.cr(12.0), a(col, 0.13));
-                p.rect_stroke(chip, g.cr(12.0), Stroke::new((1.0 * g.s).max(1.0), a(col, 0.46)), StrokeKind::Inside);
-                p.circle_filled(g.pt(x + 10.0 + 4.5, y + 22.0), 4.5 * g.s, col);
-                txt(p, g, x + 10.0 + 9.0 + 7.0, y + 21.0, Align2::LEFT_CENTER, ab, F_B8, 19.0, INK);
-                let abw = measure(p, ab, F_B8, 19.0, g);
-                txt(p, g, x + 10.0 + 9.0 + 7.0 + abw + 5.0, y + 21.0, Align2::LEFT_CENTER, &cnt, F_T6, 23.0, GOLD);
+                let tw = measure(p, ab, F_B8, 21.0, g) + 13.0 + measure(p, &cnt, F_T6, 25.0, g);
+                let cw = 10.0 + 10.0 + 8.0 + tw + 10.0;
+                if x + cw > 22.0 + 513.0 - 16.0 { break; }
+                let chip = g.rect(x, y, cw, 34.0);
+                p.rect_filled(chip, g.cr(11.0), a(col, 0.13));
+                p.rect_stroke(chip, g.cr(11.0), Stroke::new((1.0 * g.s).max(1.0), a(col, 0.46)), StrokeKind::Inside);
+                p.circle_filled(g.pt(x + 10.0 + 5.0, y + 17.0), 5.0 * g.s, col);
+                txt(p, g, x + 10.0 + 10.0 + 8.0, y + 16.0, Align2::LEFT_CENTER, ab, F_B8, 21.0, INK);
+                let abw = measure(p, ab, F_B8, 21.0, g);
+                txt(p, g, x + 10.0 + 10.0 + 8.0 + abw + 6.0, y + 16.0, Align2::LEFT_CENTER, &cnt, F_T6, 25.0, GOLD);
                 x += cw + 8.0;
             }
         }
 
-        // Right column: the event feed owns the whole column now that the legend moved up top.
-        let feed_h = 752.0;
-        let feed = g.rect(545.0, 1104.0, 513.0, feed_h);
+        // Right column: event feed, full column, big type and no timestamp gutter.
+        let feed = g.rect(545.0, DASH_Y, 513.0, DASH_H);
         panel(p, g, feed, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        let header_y = 1104.0 + 11.0 + 13.0;
-        txt(p, g, 545.0 + 16.0, header_y, Align2::LEFT_CENTER, "EVENT FEED", F_B8, 25.0, INK);
-        // Live dot + label.
+        let header_y = DASH_Y + 11.0 + 14.0;
+        txt(p, g, 545.0 + 16.0, header_y, Align2::LEFT_CENTER, "EVENT FEED", F_B8, 30.0, INK);
         let pulse = 0.55 + 0.45 * ((now as f32 / 1000.0 * 4.0).sin() * 0.5 + 0.5);
-        p.circle_filled(g.pt(545.0 + 513.0 - 48.0, header_y), 3.8 * g.s, a(CYAN, pulse));
-        txt(p, g, 545.0 + 513.0 - 16.0, header_y, Align2::RIGHT_CENTER, "LIVE", F_M7, 10.5, a(CYAN, 0.95));
-        let fhy = 1104.0 + 11.0 + 26.0 + 9.0;
+        let live_w = measure(p, "LIVE", F_M7, 12.5, g);
+        let live_x = 545.0 + 513.0 - 16.0;
+        p.circle_filled(g.pt(live_x - live_w - 11.0, header_y), 4.2 * g.s, a(CYAN, pulse));
+        txt(p, g, live_x, header_y, Align2::RIGHT_CENTER, "LIVE", F_M7, 12.5, a(CYAN, 0.95));
+        let fhy = DASH_Y + 11.0 + 28.0 + 9.0;
         p.line_segment([g.pt(545.0 + 16.0, fhy), g.pt(545.0 + 513.0 - 16.0, fhy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
         let mut fy = fhy + 10.0;
         if snap.feed.is_empty() {
-            txt(p, g, 545.0 + 256.5, fhy + 100.0, Align2::CENTER_CENTER, "The feed lights up when the war begins.", F_B6, 20.0, a(MUTED, 0.8));
+            txt(p, g, 545.0 + 256.5, fhy + 150.0, Align2::CENTER_CENTER, "The feed lights up when the war begins.", F_B6, 26.0, a(MUTED, 0.8));
         }
-        let row_h = 57.0;
-        let feed_rows = (((feed_h - (fhy - 1104.0) - 18.0) / row_h).floor() as usize).max(1);
-        let text_x = 545.0 + 78.0;
+        let row_h = 94.0;
+        let feed_rows = (((DASH_H - (fhy - DASH_Y) - 18.0) / row_h).floor() as usize).max(1);
+        let text_x = 545.0 + 40.0;
         let max_w = 545.0 + 513.0 - 16.0 - text_x;
         for item in snap.feed.iter().take(feed_rows) {
             let started = self.feed_slide.get(&item.id).copied().unwrap_or(now - 1000);
             let k = smooth((now - started) as f32 / 220.0);
             let dy = (1.0 - k) * 14.0;
             let col = item.state.map(|i| self.state_color(i)).unwrap_or(CYAN);
-            let lines = wrap_lines(p, &item.text, F_B6, 22.0, g, max_w, 2);
-            let first_off = if lines.len() > 1 { 18.0 } else { row_h * 0.5 };
-            p.circle_filled(g.pt(545.0 + 16.0, fy + row_h * 0.5 + dy), 5.0 * g.s, a(col, 0.55 + 0.45 * k));
-            let tstr = chrono::Local.timestamp_millis_opt(item.t).single().map(|d| d.format("%H:%M").to_string()).unwrap_or_else(|| "--:--".to_string());
-            txt(p, g, 545.0 + 28.0, fy + first_off + dy, Align2::LEFT_CENTER, &tstr, F_M4, 11.5, a(DIM, 0.95));
+            let lines = wrap_lines(p, &item.text, F_B6, 36.0, g, max_w, 2);
+            let two = lines.len() > 1;
+            p.circle_filled(g.pt(545.0 + 19.0, fy + row_h * 0.5 + dy), 7.0 * g.s, a(col, 0.55 + 0.45 * k));
             let text_col = if item.kind == "eliminate" { rgb(255, 154, 140) } else if item.kind == "win" { GOLD } else { INK };
             for (li, line) in lines.iter().enumerate() {
-                let ly = if lines.len() > 1 { fy + 18.0 + li as f32 * 24.0 } else { fy + row_h * 0.5 };
-                txt(p, g, text_x, ly + dy, Align2::LEFT_CENTER, line, F_B6, 22.0, a(text_col, k));
+                let ly = if two { fy + 24.0 + li as f32 * 42.0 } else { fy + row_h * 0.5 };
+                txt(p, g, text_x, ly + dy, Align2::LEFT_CENTER, line, F_B6, 36.0, a(text_col, k));
             }
             fy += row_h;
         }
@@ -1075,7 +1074,13 @@ impl TerritoryWarsApp {
         let mut gy = MAP_Y + 20.0;
         while gy < MAP_Y + MAP_H { gp.line_segment([g.pt(MAP_X, gy), g.pt(MAP_X + MAP_W, gy)], gl); gy += 42.0; }
 
-        gp.image(self.gpu.texture_id(), map_rect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+        // Keep the map texture at its native aspect ratio inside the taller panel.
+        let map_base = (MAP_W / self.map.width).min(MAP_H / self.map.height);
+        let map_img = Rect::from_center_size(
+            map_rect.center(),
+            Vec2::new(self.map.width * map_base * g.s, self.map.height * map_base * g.s),
+        );
+        gp.image(self.gpu.texture_id(), map_img, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
 
         let mp = p.with_clip_rect(map_rect);
         let view = CamView::new(g, map_rect, self.cam, &self.map);
