@@ -1,5 +1,6 @@
 // Copyright 2026 Online Tech Support LLC
 pub mod api;
+pub mod audio;
 pub mod config;
 pub mod demo;
 pub mod engine;

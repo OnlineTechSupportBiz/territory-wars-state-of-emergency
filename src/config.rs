@@ -19,6 +19,18 @@ pub struct Config {
     pub strikes: StrikesCfg,
     pub demo: DemoCfg,
     pub tiktok: TiktokCfg,
+    #[serde(default)]
+    pub audio: AudioCfg,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AudioCfg {
+    pub enabled: bool,
+    pub volume: f32,
+}
+
+impl Default for AudioCfg {
+    fn default() -> Self { Self { enabled: true, volume: 0.85 } }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

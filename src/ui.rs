@@ -3,6 +3,7 @@
 // on the GPU (gpu.rs); every HUD, animation and overlay here is painted directly with egui's
 // painter in stage coordinates, mirroring the web build's CSS/Canvas design.
 use crate::api::{ApiShared, Inbound};
+use crate::audio::{Audio, Sound};
 use crate::config::Config;
 use crate::demo::DemoFeed;
 use crate::engine::{Game, GiftTier, Phase, Popup, RoundResult, Snapshot};
@@ -262,6 +263,9 @@ pub struct TerritoryWarsApp {
     shot_sent: bool,
     shot_saved: bool,
     bench: Option<Bench>,
+    audio: Audio,
+    last_likes_total: u64,
+    last_tick_sec: i32,
 }
 
 struct Bench { frames: u32, cpu_ms_total: f64, draw_ms_total: f64, started: Instant, target: u32 }
@@ -289,13 +293,15 @@ impl TerritoryWarsApp {
         let bench = std::env::var("TW_BENCH").ok().and_then(|v| v.parse::<u32>().ok()).map(|n| Bench {
             frames: 0, cpu_ms_total: 0.0, draw_ms_total: 0.0, started: Instant::now(), target: n.max(10),
         });
+        let audio = Audio::new(cfg.audio.enabled, cfg.audio.volume);
 
         Self {
             map, cfg, game, demo, wins, gpu, labels, rx, shared, cam: Cam { x: 500.0, y: 310.0, z: 1.0 }, cam_ready: false,
             last_now: now, last_api: 0, last_wins_check: now, last_tick_cpu_ms: 0.0,
             fx: Vec::new(), toasts: Vec::new(), thanks: None, feed_ids_seen: HashSet::new(), feed_slide: HashMap::new(),
             overlay_round: None, overlay_start: now, started: Instant::now(),
-            shot, shot_sent: false, shot_saved: false, bench,
+            shot, shot_sent: false, shot_saved: false, bench, audio,
+            last_likes_total: 0, last_tick_sec: -1,
         }
     }
 
@@ -311,9 +317,27 @@ impl TerritoryWarsApp {
                 crate::engine::GameEvent::RoundStart { .. } => {
                     self.toasts.clear(); self.fx.clear(); self.feed_slide.clear(); self.thanks = None;
                     self.overlay_round = None;
+                    self.audio.play(Sound::RoundStart, 1.0);
+                }
+                crate::engine::GameEvent::BattleStart => {
+                    self.audio.play(Sound::BattleStart, 1.0);
+                }
+                crate::engine::GameEvent::RoundEnd { .. } => {
+                    self.audio.play(Sound::RoundEnd, 1.0);
+                }
+                crate::engine::GameEvent::Eliminated { .. } => {
+                    self.audio.play(Sound::Eliminated, 0.9);
+                }
+                crate::engine::GameEvent::Strike { kind, .. } => {
+                    if kind == "nuke" { self.audio.play(Sound::NukeLaunch, 0.9); }
+                    else { self.audio.play(Sound::JetLaunch, 0.8); }
+                }
+                crate::engine::GameEvent::Milestone { .. } => {
+                    self.audio.play(Sound::Milestone, 0.85);
                 }
                 crate::engine::GameEvent::Capture { x, y, by, .. } => {
                     self.fx.push(Fx { kind: FxKind::Spark, x: *x, y: *y, start: now, dur: 0.45, radius: 2.2, color: state_color(*by), seed: hash01(*x as u32 ^ (*y as u32) << 8) });
+                    self.audio.play_capture(now, 0.52);
                 }
                 crate::engine::GameEvent::Impact { kind, x, y, captures, radius, from, .. } => {
                     let nuke = kind == "nuke";
@@ -322,25 +346,58 @@ impl TerritoryWarsApp {
                         dur: if nuke { 2.4 } else { 0.75 }, radius: if nuke { *radius } else { 5.5 },
                         color: state_color(*from), seed: hash01((*x * 31.0) as u32 ^ (*captures as u32) << 16),
                     });
+                    if nuke { self.audio.play(Sound::NukeImpact, 1.0); }
+                    else { self.audio.play(Sound::JetImpact, 0.9); }
                 }
                 crate::engine::GameEvent::Revive { x, y, .. } => {
                     self.fx.push(Fx { kind: FxKind::Revive, x: *x, y: *y, start: now, dur: 0.85, radius: 7.0, color: CYAN, seed: 0.3 });
+                    self.audio.play(Sound::Revive, 0.8);
                 }
                 crate::engine::GameEvent::Blocked { x, y, .. } => {
                     self.fx.push(Fx { kind: FxKind::Block, x: *x, y: *y, start: now, dur: 0.95, radius: 7.0, color: CYAN, seed: 0.7 });
+                    self.audio.play(Sound::Blocked, 0.9);
                 }
                 crate::engine::GameEvent::Shield { state, .. } => {
                     let p = self.map.states[*state].c;
                     self.fx.push(Fx { kind: FxKind::ShieldPulse, x: p[0], y: p[1], start: now, dur: 1.0, radius: 9.0, color: CYAN, seed: 0.2 });
+                    self.audio.play(Sound::Shield, 0.75);
                 }
-                _ => {}
             }
         }
+        // Hearts: a soft tick while likes are landing, throttled so a like storm stays musical.
+        if snap.likes.total > self.last_likes_total {
+            if self.last_likes_total > 0 || snap.likes.total < 100 {
+                self.audio.play_throttled(Sound::Like, 0.42, now, 70);
+            }
+            self.last_likes_total = snap.likes.total;
+        } else if snap.likes.total < self.last_likes_total {
+            self.last_likes_total = snap.likes.total;
+        }
+        // Final ten seconds of battle: quiet clock ticks, louder in the last three.
+        if snap.phase == Phase::Battle && snap.phase_remaining_ms > 0 {
+            let secs = ((snap.phase_remaining_ms + 999) / 1000) as i32;
+            if secs <= 10 {
+                if secs != self.last_tick_sec {
+                    self.last_tick_sec = secs;
+                    self.audio.play(Sound::Tick, if secs <= 3 { 0.62 } else { 0.38 });
+                }
+            } else {
+                self.last_tick_sec = -1;
+            }
+        } else {
+            self.last_tick_sec = -1;
+        }
+
         self.fx.retain(|f| ((now - f.start) as f32 / 1000.0) < f.dur + 0.05);
 
         // Popups -> thank-you banner (for applied gifts) or toast stack.
         for pop in &snap.popups {
             if let Popup::Gift { user, tier, gift_name, state: Some(si), banked: false, .. } = pop {
+                match tier {
+                    GiftTier::Small => self.audio.play(Sound::GiftSmall, 0.72),
+                    GiftTier::Medium => self.audio.play(Sound::GiftMedium, 0.80),
+                    GiftTier::Large => self.audio.play(Sound::GiftLarge, 0.92),
+                }
                 let info = &self.map.states[*si];
                 let tier_troops = match tier { GiftTier::Small => self.cfg.gifts.small.troops, GiftTier::Medium => self.cfg.gifts.medium.troops, GiftTier::Large => self.cfg.gifts.large.troops };
                 let initials: String = user.name.split_whitespace().filter_map(|w| w.chars().next()).take(2).collect::<String>().to_uppercase();
@@ -359,6 +416,8 @@ impl TerritoryWarsApp {
             }
             let toast = match pop {
                 Popup::Join { user, state, claimed, troops, .. } => {
+                    if *claimed { self.audio.play_throttled(Sound::JoinClaimed, 0.70, now, 80); }
+                    else { self.audio.play_throttled(Sound::Join, 0.55, now, 35); }
                     let s = &self.map.states[*state];
                     Toast {
                         start: now, name: user.name.clone(),
@@ -368,6 +427,14 @@ impl TerritoryWarsApp {
                     }
                 }
                 Popup::Gift { user, tier, gift_name, state, action, banked, .. } => {
+                    if *banked { self.audio.play_throttled(Sound::GiftBanked, 0.55, now, 80); }
+                    else {
+                        match tier {
+                            GiftTier::Small => self.audio.play(Sound::GiftSmall, 0.72),
+                            GiftTier::Medium => self.audio.play(Sound::GiftMedium, 0.80),
+                            GiftTier::Large => self.audio.play(Sound::GiftLarge, 0.92),
+                        }
+                    }
                     let sname = state.map(|i| self.map.states[i].name.to_uppercase()).unwrap_or_default();
                     let tier_troops = match tier { GiftTier::Small => self.cfg.gifts.small.troops, GiftTier::Medium => self.cfg.gifts.medium.troops, GiftTier::Large => self.cfg.gifts.large.troops };
                     let big = if *banked {
@@ -389,6 +456,8 @@ impl TerritoryWarsApp {
                     Toast { start: now, name: format!("{} sent {}", user.name, gift_name), big, accent, seed: hash_str(&user.id), avatar: user.avatar.clone().filter(|u| u.starts_with("http")) }
                 }
                 Popup::Notice { text, user, state } => {
+                    // Heart milestones also emit a Milestone event; only play this ping for other notices.
+                    if user.is_some() { self.audio.play_throttled(Sound::Notice, 0.50, now, 80); }
                     let accent = state.map(|i| { let s = &self.map.states[i]; rgb(s.color[0], s.color[1], s.color[2]) }).unwrap_or(DIM);
                     // Heart milestone notices arrive as "100 hearts! Texas +100 troops."; split them
                     // into a headline and a big line so they stack like every other toast.

@@ -2,6 +2,10 @@
   "roundSeconds": 300,
   "musteringSeconds": 8,
   "endCountdownSeconds": 15,
+  "audio": {
+    "enabled": true,
+    "volume": 0.85
+  },
   "join": {
     "baseTroops": 1200,
     "troopsPerJoin": 220,

@@ -57,6 +57,7 @@ That is the whole key. It is built into the screen too, so new viewers learn the
 - **Tested on real Windows 11.** The downloadable Windows build was run on a physical Windows 11 machine and worked out of the box. Linux builds are included too.
 - **Made for 9:16.** It opens as a 1080 x 1920 vertical stage. Drop it into OBS as a Window Capture, or put it on a vertical monitor, and you are ready to stream.
 - **Demo mode is one click.** Fake viewers join, spam hearts and send gifts, so you can watch a full round, test your overlays and practise your commentary before you go live. A fast demo round takes about 85 seconds.
+- **Every moment has a sound.** Joins, hearts, gifts, captures, shields, jet strikes, nukes, revives, eliminations and the final countdown all have their own layered stereo sound effects built in. Nothing extra to install or line up in OBS.
 - **TikTok stays at arm's length.** The app runs on its own. A small helper connects your TikTok LIVE chat when you are ready, so a hiccup on one side never takes down the other.
 
 ## How to run this game

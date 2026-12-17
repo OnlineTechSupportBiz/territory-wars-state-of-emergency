@@ -36,6 +36,7 @@ territory_wars_state_of_emergency/
     ui.rs            native HUD/map overlays/animations, camera, toasts, podium, screenshot hook
     api.rs           localhost JSON control API (std::net only)
     wins.rs          daily wins tally persistence
+    audio.rs         procedural 48 kHz stereo SFX for every event (rodio/cpal)
     rng.rs, lib.rs
   assets/            map.json, colors.json, config.json, fonts/*.ttf
   bridge/            optional Node TikTok LIVE bridge (tiktok-live-connector)
@@ -44,11 +45,21 @@ territory_wars_state_of_emergency/
   docs/              screenshots
 ```
 
+## Audio
+
+Every game event has a layered 48 kHz stereo effect, synthesised at startup in `audio.rs` (no WAV/MP3 assets ship with the app). `rodio`/`cpal` mixes them on one output stream through an in-memory `SamplesBuffer` cache; a missing sound card or audio server simply disables audio and the game keeps running.
+
+- Round and battle start, round end / winner, elimination, revive, shield, blocked nuke, capture (three pitched variants, throttled), milestone chimes, join and state claimed, small / medium / large gift, saved gift, general notice, heart-like ticks (throttled) and the final ten-second countdown ticks.
+- Jet and nuke launches and impacts each have their own whoosh and blast; nukes add a long sub-bass rumble and reverb tail.
+- Each effect is built from layered oscillators, filtered noise, ADSR envelopes, stereo panning, warm saturation and a small feedback-comb/allpass reverb. Buffers are peak-normalised and played with per-event gain into a master mixer.
+- Config: `audio.enabled` and `audio.volume` in `config.json`. Environment overrides: `TW_MUTE=1`, `TW_VOLUME=0.8`. `TW_AUDIO_DEBUG=1` prints device status and effect statistics.
+- Build dependency: Linux needs ALSA development headers (`libasound2-dev`); Windows uses WASAPI through `cpal` with no extra packages.
+
 The game logic (`engine.rs`) knows nothing about sockets, windows, HTTP or TikTok. Viewer actions come in as plain JSON objects: `chat`, `like`, `gift`, or a director `join`. Anything that can POST JSON can drive the game.
 
 ## Quick start on Linux
 
-Requirements: a Rust toolchain plus the usual desktop libraries for `winit`/`wgpu` (X11 or Wayland, Vulkan or OpenGL ES). On Ubuntu 24.04 this is typically `libxkbcommon-dev`, `libwayland-dev`, `libx11-dev`, `libxcursor-dev`, `libxi-dev`, `libxrandr-dev`, `libvulkan1` / Mesa.
+Requirements: a Rust toolchain plus the usual desktop libraries for `winit`/`wgpu` (X11 or Wayland, Vulkan or OpenGL ES) and ALSA headers for audio playback. On Ubuntu 24.04 this is typically `libxkbcommon-dev`, `libwayland-dev`, `libx11-dev`, `libxcursor-dev`, `libxi-dev`, `libxrandr-dev`, `libasound2-dev`, `libvulkan1` / Mesa.
 
 ```bash
 cd territory_wars_state_of_emergency
@@ -204,8 +215,9 @@ Defaults come from `assets/config.json`, embedded in the binary. The app then de
 | `strikes.jet` | flight 2.8 s, damage 520, captures 3, radius 95 | Jet strike |
 | `strikes.nuke` | flight 6 s, damage 200 + 25% of troops, captures 8, radius 125 | Nuke |
 | `demo.*` | see file | Demo crowd behaviour |
+| `audio.enabled`, `audio.volume` | true, 0.85 | Master sound switch and volume (0.0 to 1.5) |
 
-Environment variables: `ROUND_SECONDS`, `MUSTER_SECONDS`, `END_COUNTDOWN_SECONDS`, `TIKTOK_USERNAME`, `TW_CONFIG`, `TW_WINS_FILE`, `TW_WINDOW` (for example `540x960`), `TW_WINDOW_POS` (`x,y`), and the test/screenshot helpers below. Runtime flags win where they overlap.
+Environment variables: `ROUND_SECONDS`, `MUSTER_SECONDS`, `END_COUNTDOWN_SECONDS`, `TIKTOK_USERNAME`, `TW_CONFIG`, `TW_WINS_FILE`, `TW_WINDOW` (for example `540x960`), `TW_WINDOW_POS` (`x,y`), `TW_MUTE` (`1`), `TW_VOLUME` (0.0 to 1.5), and the test/screenshot helpers below. Runtime flags win where they overlap.
 
 ## CLI and environment helpers
 
@@ -220,6 +232,8 @@ territory-wars [--demo] [--fast] [--port N] [--size WxH] [--no-api]
 | `TW_CONFIG`, `TW_WINS_FILE` | External config and wins file paths |
 | `TW_SCREENSHOT`, `TW_SCREENSHOT_DELAY`, `TW_EXIT_AFTER_SHOT` | Save a PNG of the window after N seconds (default 8), then optionally close. Used for the docs captures. |
 | `TW_BENCH` | Run N frames, print average frame CPU and draw time, then close |
+| `TW_MUTE`, `TW_VOLUME` | Mute audio, or override the master volume (0.0 to 1.5) |
+| `TW_AUDIO_DEBUG` | Print sound card status, effect durations, peaks and render time at startup |
 
 Screenshots are taken with eframe's framebuffer screenshot command, so they are pixel-exact captures of the rendered window. For clean hero shots, use Xvfb at 1200 x 2000 with `--size 1080x1920`.
 

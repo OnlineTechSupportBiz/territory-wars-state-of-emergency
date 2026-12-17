@@ -22,6 +22,7 @@ egui_extras = { version = "0.31.1", default-features = false, features = ["http"
 wgpu = "24"
 bytemuck = { version = "1", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
+rodio = { version = "0.23", default-features = false, features = ["playback"] }
 serde_json = "1"
 tiny-skia = "0.11"
 earcutr = "0.5"
