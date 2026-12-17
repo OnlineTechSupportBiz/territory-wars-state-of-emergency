@@ -66,6 +66,8 @@ impl Geo {
     fn pt(&self, x: f32, y: f32) -> Pos2 { Pos2::new(self.ox + x * self.s, self.oy + y * self.s) }
     fn rect(&self, x: f32, y: f32, w: f32, h: f32) -> Rect { Rect::from_min_size(self.pt(x, y), Vec2::new(w * self.s, h * self.s)) }
     fn cr(&self, radius: f32) -> CornerRadius { CornerRadius::same((radius * self.s).round().clamp(0.0, 255.0) as u8) }
+    /// Convert a painted pixel position back into stage design coordinates (for text anchored to a rect).
+    fn inv(&self, p: Pos2) -> (f32, f32) { ((p.x - self.ox) / self.s, (p.y - self.oy) / self.s) }
 }
 
 fn txt(p: &Painter, g: Geo, x: f32, y: f32, align: Align2, text: &str, family: &'static str, size: f32, color: Color32) -> Rect {
@@ -857,12 +859,13 @@ impl TerritoryWarsApp {
         let wins_h = 92.0;
         let wins = g.rect(22.0, DASH_Y + board_h + 10.0, 513.0, wins_h);
         panel(p, g, wins, a(PANEL, 0.94), 22.0, a(Color32::WHITE, 0.09));
-        txt(p, g, 22.0 + 16.0, wins.min.y / g.s + 11.0 + 12.0, Align2::LEFT_CENTER, "WINS TODAY", F_B8, 23.0, INK);
-        txt(p, g, 22.0 + 513.0 - 16.0, wins.min.y / g.s + 11.0 + 13.0, Align2::RIGHT_CENTER, &format!("ROUND {}", snap.round_no), F_M4, 11.5, a(MUTED, 0.85));
-        let wy = wins.min.y / g.s + 11.0 + 24.0 + 8.0;
+        let wins_y = (wins.min.y - g.oy) / g.s;
+        txt(p, g, 22.0 + 16.0, wins_y + 11.0 + 12.0, Align2::LEFT_CENTER, "WINS TODAY", F_B8, 23.0, INK);
+        txt(p, g, 22.0 + 513.0 - 16.0, wins_y + 11.0 + 13.0, Align2::RIGHT_CENTER, &format!("ROUND {}", snap.round_no), F_M4, 11.5, a(MUTED, 0.85));
+        let wy = wins_y + 11.0 + 24.0 + 8.0;
         p.line_segment([g.pt(22.0 + 16.0, wy), g.pt(22.0 + 513.0 - 16.0, wy)], Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.09)));
         if snap.wins_today.is_empty() {
-            txt(p, g, 22.0 + 256.5, wins.min.y / g.s + 64.0, Align2::CENTER_CENTER, "No winners yet. First round is wide open.", F_B6, 21.0, a(MUTED, 0.85));
+            txt(p, g, 22.0 + 256.5, wins_y + 64.0, Align2::CENTER_CENTER, "No winners yet. First round is wide open.", F_B6, 21.0, a(MUTED, 0.85));
         } else {
             let mut x = 22.0 + 16.0;
             let y = wy + 7.0;
@@ -1761,9 +1764,10 @@ impl TerritoryWarsApp {
         // Solid gold pill with near-black text so the label stays readable on every gift color.
         p.rect_filled(pill, g.cr(12.0), a(GOLD, 0.97 * alpha));
         p.rect_stroke(pill, g.cr(12.0), Stroke::new((1.2 * g.s).max(1.0), a(rgb(255, 241, 196), 0.85 * alpha)), StrokeKind::Inside);
+        // Anchor in stage coordinates (subtract the letterbox origin) so the label centers even when the window is not exactly 9:16.
+        let pc = g.inv(pill.center());
         // Teko's ink sits a little above and left of its layout box; nudge so the badge padding is even on all sides.
-        let ty = pill.center().y / g.s + 1.5;
-        txt(p, g, pill.center().x / g.s + 0.5, ty, Align2::CENTER_CENTER, label, F_T6, 27.0, a(rgb(20, 17, 10), alpha));
+        txt(p, g, pc.0 + 0.5, pc.1 + 2.0, Align2::CENTER_CENTER, label, F_T6, 27.0, a(rgb(20, 17, 10), alpha));
     }
 
     fn draw_winner(&mut self, p: &Painter, g: Geo, snap: &Snapshot, res: &RoundResult, now: i64, map_rect: Rect, time: f32) {
@@ -1812,9 +1816,10 @@ impl TerritoryWarsApp {
         cp.rect_filled(card, g.cr(28.0), a(rgb(13, 21, 39), 0.985 * alpha));
         cp.rect_stroke(card, g.cr(28.0), Stroke::new((1.5 * g.s).max(1.0), a(mix(wc, INK, 0.18), 0.62 * alpha)), StrokeKind::Inside);
         // Top accent strip.
-        cp.rect_filled(g.rect(card.left() / g.s + 1.0, card.top() / g.s, card.width() / g.s - 2.0, 7.0), g.cr(4.0), a(wc, alpha * 0.95));
+        let card_pos = g.inv(card.min);
+        cp.rect_filled(g.rect(card_pos.0 + 1.0, card_pos.1, card.width() / g.s - 2.0, 7.0), g.cr(4.0), a(wc, alpha * 0.95));
 
-        let mut y = card.top() / g.s + 34.0 + 7.0;
+        let mut y = card_pos.1 + 34.0 + 7.0;
         let fp = p.with_clip_rect(card.shrink(2.0 * g.s));
         txt(&fp, g, cx, y + 7.0, Align2::CENTER_CENTER, &format!("ROUND {}  •  FINAL STANDINGS", snap.round_no), F_M4, 12.0, a(MUTED, 0.9 * alpha));
         y += 15.0 + 24.0;
