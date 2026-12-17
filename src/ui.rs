@@ -571,27 +571,9 @@ impl TerritoryWarsApp {
         self.draw_ticker(&sp, g, snap, now);
     }
 
-    fn draw_backdrop(&self, p: &Painter, g: Geo, stage: Rect) {
-        // Vertical gradient via a four-vertex mesh.
-        let mut mesh = Mesh::default();
-        let top = rgb(15, 24, 43); let bottom = rgb(6, 10, 20);
-        for (pos, col) in [(stage.left_top(), top), (stage.right_top(), top), (stage.right_bottom(), bottom), (stage.left_bottom(), bottom)] {
-            mesh.vertices.push(egui::epaint::Vertex { pos, uv: Pos2::ZERO, color: col });
-        }
-        mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
-        p.add(Shape::mesh(mesh));
-
-        let clip = p.with_clip_rect(stage);
-        // Soft colour pools in the corners.
-        clip.circle_filled(g.pt(1010.0, 60.0), 360.0 * g.s, a(EMBER, 0.065));
-        clip.circle_filled(g.pt(1010.0, 60.0), 220.0 * g.s, a(EMBER, 0.05));
-        clip.circle_filled(g.pt(40.0, 1180.0), 420.0 * g.s, a(CYAN, 0.035));
-        // Faint grid, like the web backdrop.
-        let line = Stroke::new((1.0 * g.s).max(1.0), a(Color32::WHITE, 0.022));
-        let mut x = 20.0;
-        while x < STAGE_W { clip.line_segment([g.pt(x, 0.0), g.pt(x, STAGE_H)], line); x += 46.0; }
-        let mut y = 18.0;
-        while y < STAGE_H { clip.line_segment([g.pt(0.0, y), g.pt(STAGE_W, y)], line); y += 46.0; }
+    fn draw_backdrop(&self, p: &Painter, _g: Geo, stage: Rect) {
+        // The tactical grid belongs to the map panel only; everywhere else the app sits on plain black.
+        p.rect_filled(stage, CornerRadius::ZERO, Color32::BLACK);
     }
 
     fn draw_header(&self, p: &Painter, g: Geo, snap: &Snapshot, now: i64) {
@@ -696,32 +678,34 @@ impl TerritoryWarsApp {
         } else {
             (self.map.states[f.target_state].name.clone(), rgb(176, 188, 205))
         };
-        // Accent bars.
-        p.rect_filled(g.rect(22.0, y0 + 16.0, 5.0, 94.0), g.cr(4.0), ac);
-        p.rect_filled(g.rect(1058.0 - 5.0, y0 + 16.0, 5.0, 94.0), g.cr(4.0), dcol);
+        let cx = 540.0;
 
+        // Diagonal split: attacker colour on the left, defender colour on the right, both very quiet.
+        let split_top = cx + 46.0;
+        let split_bot = cx - 46.0;
+        let inner = r.shrink(1.0 * g.s);
+        let cp = p.with_clip_rect(inner);
+        let left_poly = vec![inner.left_top(), g.pt(split_top, y0), g.pt(split_bot, y0 + MATCH_H), inner.left_bottom()];
+        let right_poly = vec![g.pt(split_top, y0), inner.right_top(), inner.right_bottom(), g.pt(split_bot, y0 + MATCH_H)];
+        cp.add(Shape::convex_polygon(left_poly, a(mix(ac, INK, 0.10), 0.14), Stroke::NONE));
+        cp.add(Shape::convex_polygon(right_poly, a(mix(dcol, INK, 0.10), 0.14), Stroke::NONE));
+        p.line_segment([g.pt(split_top, y0 + 1.0), g.pt(split_bot, y0 + MATCH_H - 1.0)], Stroke::new((1.4 * g.s).max(1.0), a(mix(mix(ac, dcol, 0.5), INK, 0.25), 0.30)));
+
+        // Role words live in the background: very large and barely there.
+        txt(p, g, 48.0, y0 + 62.0, Align2::LEFT_CENTER, "ATTACKER", F_T7, 112.0, a(mix(ac, INK, 0.45), 0.09));
+        txt(p, g, 1032.0, y0 + 62.0, Align2::RIGHT_CENTER, "DEFENDER", F_T7, 112.0, a(mix(dcol, INK, 0.45), 0.09));
+
+        // Main content: state names and troop counts, no tiny labels.
         let atk_col = mix(ac, INK, 0.32);
         let def_col = mix(dcol, INK, 0.32);
-        txt(p, g, 42.0, y0 + 36.0, Align2::LEFT_CENTER, &fit_text(p, &atk.name.to_uppercase(), F_T6, 46.0, g, 350.0), F_T6, 46.0, atk_col);
-        txt(p, g, 42.0, y0 + 74.0, Align2::LEFT_CENTER, "ATTACKER  •  TROOPS", F_M4, 9.5, MUTED);
-        txt(p, g, 42.0, y0 + 100.0, Align2::LEFT_CENTER, &fmt_num(f.troops_a), F_T6, 34.0, INK);
+        txt(p, g, 42.0, y0 + 40.0, Align2::LEFT_CENTER, &fit_text(p, &atk.name.to_uppercase(), F_T6, 52.0, g, 370.0), F_T6, 52.0, atk_col);
+        txt(p, g, 42.0, y0 + 94.0, Align2::LEFT_CENTER, &fmt_num(f.troops_a), F_T6, 46.0, INK);
 
-        txt(p, g, 1038.0, y0 + 36.0, Align2::RIGHT_CENTER, &fit_text(p, &dname.to_uppercase(), F_T6, 46.0, g, 350.0), F_T6, 46.0, def_col);
-        let dlabel = if f.neutral { "NEUTRAL  •  MILITIA" } else if f.shield { "DEFENDER  •  SHIELDED" } else { "DEFENDER  •  TROOPS" };
-        txt(p, g, 1038.0, y0 + 74.0, Align2::RIGHT_CENTER, dlabel, F_M4, 9.5, if f.shield { CYAN } else { MUTED });
-        if f.shield {
-            txt(p, g, 1038.0 - 92.0, y0 + 100.0, Align2::RIGHT_CENTER, "SHIELD", F_M4, 9.0, CYAN);
-        }
-        txt(p, g, 1038.0, y0 + 100.0, Align2::RIGHT_CENTER, &fmt_num(f.troops_d), F_T6, 34.0, INK);
+        txt(p, g, 1038.0, y0 + 40.0, Align2::RIGHT_CENTER, &fit_text(p, &dname.to_uppercase(), F_T6, 52.0, g, 370.0), F_T6, 52.0, def_col);
+        txt(p, g, 1038.0, y0 + 94.0, Align2::RIGHT_CENTER, &fmt_num(f.troops_d), F_T6, 46.0, INK);
 
-        // VS with side flourishes.
-        let cx = 540.0;
-        let ly = y0 + 62.0;
-        p.line_segment([g.pt(cx - 42.0, ly), g.pt(cx - 16.0, ly)], Stroke::new((1.6 * g.s).max(1.0), a(MUTED, 0.55)));
-        p.line_segment([g.pt(cx + 16.0, ly), g.pt(cx + 42.0, ly)], Stroke::new((1.6 * g.s).max(1.0), a(MUTED, 0.55)));
-        txt(p, g, cx, ly, Align2::CENTER_CENTER, "VS", F_T6, 25.0, MUTED);
-        let kind = if f.kind == "jet" { "JET FRONT" } else { "GROUND ASSAULT" };
-        txt(p, g, cx, y0 + 92.0, Align2::CENTER_CENTER, kind, F_M4, 8.5, a(MUTED, 0.9));
+        // VS in the middle, bright against the split.
+        txt(p, g, cx, y0 + 62.0, Align2::CENTER_CENTER, "VS", F_T7, 78.0, INK);
 
         // Progress bar.
         let bar = g.rect(42.0, y0 + 116.0, 996.0, 5.0);
@@ -858,50 +842,41 @@ impl TerritoryWarsApp {
         }
     }
 
-    /// Short, config-driven rows for the horizontal legend under the top banner.
-    fn legend_rows(&self) -> Vec<(Color32, String, String, u8)> {
+    /// Legend entries built from config: icon, title and the icon's own colour. No descriptions.
+    fn legend_rows(&self) -> Vec<(Color32, String, u8)> {
         let g_cfg = &self.cfg.gifts;
         let like_each = self.cfg.likes.troops_per_like.round().max(0.0) as i64;
-        let mut rows: Vec<(Color32, String, String, u8)> = Vec::new();
-        rows.push((EMBER,
-            format!("{} TROOP{}", fmt_num(like_each), if like_each == 1 { "" } else { "S" }),
-            if like_each == 1 { "Each heart = +1 troop.".to_string() } else { format!("Each heart = +{} troops.", fmt_num(like_each)) }, 0));
+        let heart = rgb(255, 99, 99);
+        let mut rows: Vec<(Color32, String, u8)> = Vec::new();
+        rows.push((heart, format!("{} TROOP{}", fmt_num(like_each), if like_each == 1 { "" } else { "S" }), 0));
         for m in &self.cfg.likes.heart_milestones {
             let kind = m.kind.to_ascii_lowercase();
             if kind == "nuke" || kind == "jet" {
-                rows.push((EMBER,
-                    if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() },
-                    format!("Every {} hearts = {}.", fmt_num(m.every as i64), if kind == "nuke" { "nuke" } else { "jet strike" }), 0));
+                rows.push((heart, if kind == "nuke" { "NUKE".to_string() } else { "JET STRIKE".to_string() }, 0));
             } else {
-                rows.push((EMBER,
-                    format!("{} TROOPS", fmt_num(m.amount.round() as i64)),
-                    format!("Every {} hearts = +{} troops.", fmt_num(m.every as i64), fmt_num(m.amount.round() as i64)), 0));
+                rows.push((heart, format!("{} TROOPS", fmt_num(m.amount.round() as i64)), 0));
             }
         }
         let gift_name_of = |names: &[String], fallback: &str| -> String { names.first().cloned().unwrap_or_else(|| fallback.to_string()) };
-        let rose = gift_name_of(&g_cfg.small.names, "Small gift");
-        rows.push((rgb(255, 128, 166), "REVIVE A STATE".to_string(), format!("{rose} brings a state back."), 1));
-        let crane = gift_name_of(&g_cfg.medium.names, "Medium gift");
-        rows.push((CYAN, "JET STRIKE".to_string(), format!("{crane}: jet strike + {}s shield.", fmt_num(g_cfg.medium.shield_seconds.round() as i64)), 2));
-        let galaxy = gift_name_of(&g_cfg.large.names, "Large gift");
-        rows.push((GOLD, "NUKE OR COUNTER".to_string(), format!("{galaxy}: nuke the leader or block."), 3));
+        let _ = gift_name_of(&g_cfg.small.names, "Small gift");
+        rows.push((rgb(236, 76, 122), "REVIVE A STATE".to_string(), 1));
+        rows.push((CYAN, "JET STRIKE".to_string(), 2));
+        rows.push((GOLD, "NUKE OR COUNTER".to_string(), 3));
         rows.truncate(6);
         rows
     }
 
-    /// Borderless, neutral-colour legend under the banner: 2 rows of 3 with large, readable type.
+    /// Borderless legend under the banner: 2 rows of 3 icon-plus-title entries with big type.
     fn draw_legend(&self, p: &Painter, g: Geo) {
         let rows = self.legend_rows();
         let cols = 3usize;
         let col_w = 1036.0 / cols as f32;
-        let row_h = 68.0;
-        for (i, (_col, title, desc, icon)) in rows.iter().enumerate() {
+        let row_h = 60.0;
+        for (i, (col, title, icon)) in rows.iter().enumerate() {
             let cx = 22.0 + (i % cols) as f32 * col_w;
-            let y0 = 118.0 + (i / cols) as f32 * row_h;
-            // Plain gold icon, no badge and no per-item color coding.
-            draw_key_icon(p, g, g.pt(cx + 28.0, y0 + 34.0), 13.5 * g.s, GOLD, *icon);
-            txt(p, g, cx + 64.0, y0 + 20.0, Align2::LEFT_CENTER, title, F_B8, 31.0, INK);
-            txt(p, g, cx + 64.0, y0 + 50.0, Align2::LEFT_CENTER, desc, F_B6, 20.5, mix(MUTED, INK, 0.25));
+            let y0 = 116.0 + (i / cols) as f32 * row_h;
+            draw_key_icon(p, g, g.pt(cx + 24.0, y0 + 30.0), 14.0 * g.s, *col, *icon);
+            txt(p, g, cx + 58.0, y0 + 30.0, Align2::LEFT_CENTER, title, F_B8, 42.0, INK);
         }
     }
 
@@ -954,8 +929,8 @@ fn draw_key_icon(p: &Painter, _g: Geo, c: Pos2, u: f32, col: Color32, icon: u8) 
                 p.circle_filled(Pos2::new(c.x + ang.cos() * 0.38 * u, c.y - 0.18 * u + ang.sin() * 0.32 * u), 0.42 * u, a(col, 0.85));
             }
             p.circle_filled(Pos2::new(c.x, c.y - 0.16 * u), 0.29 * u, mix(col, INK, 0.38));
-            p.line_segment([Pos2::new(c.x, c.y + 0.18 * u), Pos2::new(c.x + 0.08 * u, c.y + 0.95 * u)], Stroke::new((0.15 * u).max(1.0), mix(col, INK, 0.12)));
-            filled_poly(p, vec![Pos2::new(c.x + 0.08 * u, c.y + 0.56 * u), Pos2::new(c.x + 0.62 * u, c.y + 0.36 * u), Pos2::new(c.x + 0.5 * u, c.y + 0.74 * u)], a(mix(col, INK, 0.12), 0.9), Stroke::NONE);
+            p.line_segment([Pos2::new(c.x, c.y + 0.18 * u), Pos2::new(c.x + 0.08 * u, c.y + 0.95 * u)], Stroke::new((0.15 * u).max(1.0), rgb(92, 196, 112)));
+            filled_poly(p, vec![Pos2::new(c.x + 0.08 * u, c.y + 0.58 * u), Pos2::new(c.x + 0.64 * u, c.y + 0.36 * u), Pos2::new(c.x + 0.5 * u, c.y + 0.76 * u)], a(rgb(92, 196, 112), 0.95), Stroke::NONE);
         }
         2 => {
             // origami paper crane (jet strike)
