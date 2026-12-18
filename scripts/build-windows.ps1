@@ -41,6 +41,7 @@ Copy-Item (Join-Path $root 'README-WINDOWS.txt') (Join-Path $dist 'README-WINDOW
 Copy-Item (Join-Path $root 'scripts\go-live.bat') (Join-Path $dist 'go-live.bat') -Force
 # Batch launchers for double-click use.
 Set-Content -Path (Join-Path $dist 'demo.bat') -Encoding ASCII -Value '@echo off', 'start "" "%~dp0territory-wars.exe" --demo'
+Set-Content -Path (Join-Path $dist 'live-bots.bat') -Encoding ASCII -Value '@echo off', 'start "" "%~dp0territory-wars.exe" --bots', 'timeout /t 2 /nobreak >nul', 'call "%~dp0go-live.bat"'
 Set-Content -Path (Join-Path $dist 'territory-wars.bat') -Encoding ASCII -Value '@echo off', 'start "" "%~dp0territory-wars.exe" %*'
 # TikTok bridge (small, no node_modules needed).
 $bridgeDest = Join-Path $dist 'bridge'

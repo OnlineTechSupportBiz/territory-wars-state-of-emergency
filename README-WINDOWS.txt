@@ -7,11 +7,13 @@ No installer and no runtime needed. This folder is portable.
 RUN
 ---
 Double-click demo.bat to launch the fake-crowd demo, territory-wars.bat to launch
-the empty lobby, or run the exe directly from PowerShell:
+the empty lobby, or live-bots.bat to go live with a small, slow fake crowd keeping
+the map active while real viewers arrive. You can also run the exe from PowerShell:
 
   .\territory-wars.exe --demo
 
   --demo        fake viewers, likes and gifts so you can watch a full round alone
+  --bots        small, slow fake crowd alongside live TikTok viewers (also --live-bots)
   --fast        short test round (about 85 seconds end to end)
   --size WxH    window size, default 1080x1920 (9:16); try --size 540x960 on a laptop
   --port N      local control API port, default 4131 (127.0.0.1 only)
@@ -22,6 +24,7 @@ the empty lobby, or run the exe directly from PowerShell:
 Examples:
 
   .\territory-wars.exe --demo --fast
+  .\territory-wars.exe --bots
   .\territory-wars.exe --demo --size 540x960
   .\territory-wars.exe --headless --demo --fast --seconds 100
 
@@ -37,7 +40,12 @@ WITH TIKTOK LIVE (optional)
 3. Double-click go-live.bat, type your TikTok handle, press Enter.
    The first run installs the TikTok connector automatically.
 
-Viewers can now join by commenting a state, and their hearts and gifts count.
+For a livelier start, double-click live-bots.bat instead of steps 2 and 3. It opens the
+game with --bots (a small, slow fake crowd) and launches go-live.bat after two seconds.
+Real viewers join the same round and count normally alongside the bots.
+
+Viewers can now join by commenting a state, and their hearts and gifts count. Repeated
+comments naming their state count as 50 hearts worth of troops.
 
 CONFIG
 ------

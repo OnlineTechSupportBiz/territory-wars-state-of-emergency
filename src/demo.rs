@@ -65,6 +65,7 @@ pub struct DemoFeed {
     pending_join_done: bool,
     likes_acc: f64,
     last_tick_at: Option<i64>,
+    next_chat: i64,
     end_gift_round: Option<u32>,
 }
 
@@ -81,7 +82,7 @@ impl DemoFeed {
             initial: Vec::new(), late_pool: Vec::new(), late: Vec::new(), late_idx: 0,
             battle_start_at: None, next_small: i64::MAX, next_medium: i64::MAX, next_large: i64::MAX,
             pending_gift_at: i64::MAX, pending_join_at: i64::MAX, pending_gift_sent: false, pending_join_done: false,
-            likes_acc: 0.0, last_tick_at: None, end_gift_round: None,
+            likes_acc: 0.0, last_tick_at: None, next_chat: i64::MAX, end_gift_round: None,
         }
     }
 
@@ -124,6 +125,7 @@ impl DemoFeed {
         self.pending_join_done = false;
         self.likes_acc = 0.0;
         self.last_tick_at = None;
+        self.next_chat = i64::MAX;
         self.end_gift_round = None;
     }
 
@@ -144,6 +146,7 @@ impl DemoFeed {
         self.next_large = add(start, self.cfg.large_gift_every_seconds);
         self.pending_gift_at = add(start, self.cfg.pending_gift_at_battle_seconds.max(0.0));
         self.pending_join_at = add(start, self.cfg.pending_join_at_battle_seconds.max(0.0));
+        self.next_chat = add(start, self.cfg.chat_every_seconds.max(0.0));
     }
 
     pub fn tick(&mut self, now: i64, game: &mut Game) {
@@ -197,6 +200,18 @@ impl DemoFeed {
                     };
                     let p = self.people[idx].clone();
                     game.action(&json!({"type": "like", "user": Self::user_json(&p), "count": 1}), now);
+                }
+            }
+
+            if self.cfg.chat_every_seconds > 0.0 && now >= self.next_chat {
+                self.next_chat = self.next_chat.saturating_add((self.cfg.chat_every_seconds.max(1.0) * 1000.0) as i64);
+                let alive: Vec<usize> = game.viewer_state.iter()
+                    .filter_map(|(uid, &si)| self.by_id.get(uid).copied().filter(|_| game.states[si].alive))
+                    .collect();
+                if !alive.is_empty() {
+                    let k = self.pick(alive.len());
+                    let p = self.people[alive[k]].clone();
+                    game.action(&Self::chat_json(&p), now);
                 }
             }
 

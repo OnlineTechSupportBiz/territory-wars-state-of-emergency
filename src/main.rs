@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Args {
     demo: bool,
+    bots: bool,
     fast: bool,
     headless: bool,
     seconds: f64,
@@ -24,7 +25,7 @@ struct Args {
 }
 
 fn parse_args() -> Args {
-    let mut a = Args { demo: false, fast: false, headless: false, seconds: 30.0, port: 4131, no_api: false, size: (1080.0, 1920.0) };
+    let mut a = Args { demo: false, bots: false, fast: false, headless: false, seconds: 30.0, port: 4131, no_api: false, size: (1080.0, 1920.0) };
     if let Ok(v) = std::env::var("TW_WINDOW") {
         if let Some(sz) = parse_size(&v) { a.size = sz; }
     }
@@ -33,6 +34,7 @@ fn parse_args() -> Args {
     while i < args.len() {
         match args[i].as_str() {
             "--demo" => a.demo = true,
+            "--bots" | "--live-bots" => a.bots = true,
             "--fast" => a.fast = true,
             "--headless" => a.headless = true,
             "--no-api" => a.no_api = true,
@@ -68,6 +70,7 @@ fn main() {
     };
     if args.fast { cfg.apply_fast(); }
     if args.demo { cfg.demo.enabled = true; }
+    if args.bots { cfg.apply_live_bots(); }
     let map = match Map::load() {
         Ok(m) => Arc::new(m),
         Err(e) => { eprintln!("Territory Wars: {e}"); std::process::exit(2); }
@@ -97,7 +100,7 @@ fn main() {
     let api_port = if args.no_api { None } else {
         match api::spawn(args.port, shared_for_api) {
             Ok(p) => {
-                println!("Territory Wars - State of Emergency | API http://127.0.0.1:{p} | demo: {}", if cfg.demo.enabled { "on" } else { "off" });
+                println!("Territory Wars - State of Emergency | API http://127.0.0.1:{p} | demo: {}", if args.bots { "live bots" } else if cfg.demo.enabled { "on" } else { "off" });
                 Some(p)
             }
             Err(e) => { eprintln!("API disabled (port {}: {e}). Pass --port to change it.", args.port); None }

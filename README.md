@@ -59,6 +59,7 @@ That is the whole key. It is built into the screen too, so new viewers learn the
 - **Demo mode is one click.** Fake viewers join, spam hearts and send gifts, so you can watch a full round, test your overlays and practise your commentary before you go live. A fast demo round takes about 85 seconds.
 - **Chat is a rally, not just a signup.** The first comment with a state name claims it. Every later comment naming that same state counts as 50 hearts worth of troops for the viewer's state, so viewers who do not send gifts or tap likes can still push their state forward.
 - **Every moment has a sound.** Joins, hearts, gifts, captures, shields, jet strikes, nukes, revives, eliminations and the final countdown all have their own layered stereo sound effects built in. A dramatic human narrator also calls the action with varied lines, generically part of the build and generated with KIE Seed Audio, and ducks the effects whenever a line plays. Nothing extra to install or line up in OBS.
+- **Never an empty screen.** Start with `--bots` (or `live-bots.bat` / `live-bots.sh`) and a small, slower fake crowd joins, hearts, chats and sends the odd gift alongside real TikTok viewers, so people arriving in a quiet room see action already happening.
 - **TikTok stays at arm's length.** The app runs on its own. A small helper connects your TikTok LIVE chat when you are ready, so a hiccup on one side never takes down the other.
 
 ## How to run this game
@@ -69,14 +70,14 @@ No technical experience needed. Pick your computer and follow the steps.
 
 1. **Get the game.** Download [territory-wars-windows-x64.zip](dist/territory-wars-windows-x64.zip) and unzip it anywhere, for example on your Desktop. Open the folder you just unzipped.
 2. **Double-click `demo.bat`.** The game opens and a fake crowd starts joining states, sending hearts and dropping gifts. Sit back and watch a full round, or watch it a few times and show your chat what is coming.
-3. **When you are ready for real viewers**, install [Node.js LTS](https://nodejs.org) (click Next through the installer), double-click `territory-wars.bat` to open the empty lobby, then double-click `go-live.bat`, type your TikTok username without the @, and press Enter. The first run sets itself up. Keep the window open while you stream.
+3. **When you are ready for real viewers**, install [Node.js LTS](https://nodejs.org) (click Next through the installer), double-click `territory-wars.bat` to open the empty lobby, then double-click `go-live.bat`, type your TikTok username without the @, and press Enter. The first run sets itself up. Keep the window open while you stream. To go live with a small, slow fake crowd already on the map, double-click `live-bots.bat` instead; it starts the `--bots` game and the TikTok connector together, and real viewers join the action alongside the bots.
 
 That is it. If Windows shows a blue *"Windows protected your PC"* warning, click **More info**, then **Run anyway**.
 
 ### Linux
 
 1. Download [territory-wars-linux-x64.tar.gz](dist/territory-wars-linux-x64.tar.gz) and extract it.
-2. Double-click `demo.sh`, or run `./demo.sh` in a terminal, for the fake-crowd demo. Use `./territory-wars.sh` for the empty lobby and `./go-live.sh` for real TikTok viewers.
+2. Double-click `demo.sh`, or run `./demo.sh` in a terminal, for the fake-crowd demo. Use `./territory-wars.sh` for the empty lobby and `./go-live.sh` for real TikTok viewers. To go live with a small, slow fake crowd already on the map, run `./live-bots.sh`; real viewers play alongside the bots.
 
 ### Tips for a better stream
 
@@ -87,7 +88,7 @@ That is it. If Windows shows a blue *"Windows protected your PC"* warning, click
 
 ### Prefer to build it yourself?
 
-For developers: `cargo run --release -- --demo --fast` starts a short demo round from source, and `cargo build --release` produces the executable. Everything else, including configuration, the local control API, the TikTok bridge and Windows build notes, lives in the [developer reference](docs/DEVELOPER.md).
+For developers: `cargo run --release -- --demo --fast` starts a short demo round from source, `cargo run --release -- --bots` starts the slow live-bots crowd, and `cargo build --release` produces the executable. Everything else, including configuration, the local control API, the TikTok bridge and Windows build notes, lives in the [developer reference](docs/DEVELOPER.md).
 
 ---
 

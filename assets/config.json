@@ -116,7 +116,8 @@
     "mediumGiftEverySeconds": 26,
     "largeGiftEverySeconds": 52,
     "pendingGiftAtBattleSeconds": 10,
-    "pendingJoinAtBattleSeconds": 18
+    "pendingJoinAtBattleSeconds": 18,
+    "chatEverySeconds": 0.0
   },
   "tiktok": {
     "username": ""

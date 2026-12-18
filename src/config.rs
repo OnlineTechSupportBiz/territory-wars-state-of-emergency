@@ -153,6 +153,9 @@ pub struct DemoCfg {
     pub large_gift_every_seconds: f64,
     pub pending_gift_at_battle_seconds: f64,
     pub pending_join_at_battle_seconds: f64,
+    /// Seconds between bot state comments during battle (0 disables bot chatter).
+    #[serde(default)]
+    pub chat_every_seconds: f64,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -256,6 +259,21 @@ impl Config {
         self.demo.large_gift_every_seconds = 30.0;
         self.demo.pending_gift_at_battle_seconds = 6.0;
         self.demo.pending_join_at_battle_seconds = 11.0;
+    }
+
+    /// The --bots profile: a small, slower fake crowd for live streams. Real TikTok viewers
+    /// count alongside the bots, so the map has visible action even during quiet moments.
+    pub fn apply_live_bots(&mut self) {
+        self.demo.enabled = true;
+        self.demo.initial_viewers = 8;
+        self.demo.join_every_seconds = 24.0;
+        self.demo.likes_per_second = 8.0;
+        self.demo.small_gift_every_seconds = 35.0;
+        self.demo.medium_gift_every_seconds = 60.0;
+        self.demo.large_gift_every_seconds = 120.0;
+        self.demo.pending_gift_at_battle_seconds = 20.0;
+        self.demo.pending_join_at_battle_seconds = 35.0;
+        self.demo.chat_every_seconds = 9.0;
     }
 
     pub fn sample_interval_ms(&self) -> f64 {

@@ -30,7 +30,8 @@ territory_wars_state_of_emergency/
     config.rs        embedded defaults + external config.json + env overrides
     map.rs           map.json/colors.json, state name parsing, triangulation, base/line textures
     engine.rs        complete game simulation (rounds, joins, fronts, strikes, gifts, wins)
-    demo.rs          fake crowd (chat joins, likes, gifts, pending gift, late joiner)
+    demo.rs          fake crowd (chat joins, likes, gifts, pending gift, late joiner,
+                     optional slow bot chatter for --bots)
     gpu.rs           wgpu compositor for the county map
     map_*.wgsl       fill and textured-quad shaders
     ui.rs            native HUD/map overlays/animations, camera, toasts, podium, screenshot hook
@@ -82,8 +83,9 @@ cargo run --release -- --demo --fast
 ```
 
 - `--demo` adds fake viewers, likes and gifts.
+- `--bots` (alias `--live-bots`) adds a smaller, slower fake crowd for going live; use it alongside the TikTok bridge so early arrivals see action. Preset pacing: 8 initial bots, 1 late join every 24s, 8 likes/s, bot state comments every 9s, gifts at 35s/60s/120s. Real viewer actions count normally in the same round.
 - `--fast` uses a short test round (2 s muster, 75 s battle, 8 s podium, 3 s demo join cadence).
-- Without `--demo`, the game starts empty, showing the gray map and "COMMENT YOUR STATE TO JOIN".
+- Without `--demo` or `--bots`, the game starts empty, showing the gray map and "COMMENT YOUR STATE TO JOIN".
 
 Normal stream run:
 
@@ -230,7 +232,7 @@ Defaults come from `assets/config.json`, embedded in the binary. The app then de
 | `gifts.large.names`, `minCoins`, `troops` | Galaxy, Rocket; 100, 2600 | Large gift (nuke or counter) |
 | `strikes.jet` | flight 2.8 s, damage 520, captures 3, radius 95 | Jet strike |
 | `strikes.nuke` | flight 6 s, damage 200 + 25% of troops, captures 8, radius 125 | Nuke |
-| `demo.*` | see file | Demo crowd behaviour |
+| `demo.*` | see file | Demo crowd behaviour (including `demo.chatEverySeconds` for bot state comments; 0 disables) |
 | `audio.enabled`, `audio.volume` | true, 0.85 | Master sound switch and volume (0.0 to 1.5) |
 
 Environment variables: `ROUND_SECONDS`, `MUSTER_SECONDS`, `END_COUNTDOWN_SECONDS`, `TIKTOK_USERNAME`, `TW_CONFIG`, `TW_WINS_FILE`, `TW_WINDOW` (for example `540x960`), `TW_WINDOW_POS` (`x,y`), `TW_MUTE` (`1`), `TW_VOLUME` (0.0 to 1.5), and the test/screenshot helpers below. Runtime flags win where they overlap.
@@ -238,7 +240,7 @@ Environment variables: `ROUND_SECONDS`, `MUSTER_SECONDS`, `END_COUNTDOWN_SECONDS
 ## CLI and environment helpers
 
 ```
-territory-wars [--demo] [--fast] [--port N] [--size WxH] [--no-api]
+territory-wars [--demo|--bots] [--fast] [--port N] [--size WxH] [--no-api]
              [--headless] [--seconds N]
 ```
 
