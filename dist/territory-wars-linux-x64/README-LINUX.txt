@@ -9,11 +9,13 @@ Linux quick start
    then type your TikTok username (without the @). The first run sets itself up.
 
 Keeping a quiet LIVE awake:
-  Copy bridge/host.env.example to bridge/host.env and set TW_HOST_STATE,
-  TIKTOK_SESSION_ID, TIKTOK_TARGET_IDC and EULER_SIGN_API_KEY. The bridge posts
-  your state name to chat every TW_HOST_EVERY seconds (default 45) from your
-  logged-in account, which also earns the 50-heart rally in the game. Chat sending
-  is supported; TikTok likes are receive-only in the connector.
+  Start Meuler Stream Server from /home/ray/PythonProjects/meuler-stream-server:
+    ./meuler serve --user YOUR_TIKTOK_HANDLE
+  Sign in to TikTok in the Chromium window once; the login is saved and Meuler
+  then performs throttled, human-like browser likes and chat. In bridge/host.env
+  set TW_HOST_STATE, TW_HOST_EVERY (default 45) and MEULER_URL=http://127.0.0.1:4195.
+  Keep Meuler running while you stream. Each state comment also earns the
+  50-heart rally in the game.
 
 Tips:
   Add --size 540x960 on a smaller screen (for example ./demo.sh --size 540x960).

@@ -289,6 +289,10 @@ The Rust test suite (`tests/engine_checks.rs`) covers state-name parsing, one-st
 - The original web build in `../territory_wars` is untouched and remains a useful reference and fallback.
 - Fonts: Barlow Condensed, Space Mono, Teko (SIL Open Font License 1.1). Map geometry: US Atlas counties/states as bundled in the parent project.
 
+## Meuler Stream Server
+
+`/home/ray/PythonProjects/meuler-stream-server` is the standalone browser-based host activity server. It runs Scrapling's stealth Chromium with a persistent profile, opens TikTok login for one manual sign-in, saves `data/session.json` (and the profile), and exposes `GET /status`, `POST /login`, `POST /activity`, `POST /chat`, `POST /like` on `127.0.0.1:4195`. `POST /activity` accepts `{text, likes}`, enforces a minimum gap with jitter and performs mouse-moved like clicks plus chunked human-speed chat typing. Set `MEULER_URL=http://127.0.0.1:4195` in `bridge/host.env` to route host activity through it; the bridge's `tiktok-live-connector` `sendMessage` path remains as a fallback.
+
 ## Host activity in the bridge
 
 `bridge/tiktok-bridge.mjs --host-state Texas [--host-every 45]` (or `TW_HOST_STATE` in `bridge/host.env`) posts that state name to the LIVE chat on a timer after connecting. It uses `tiktok-live-connector` 2.6 `connection.sendMessage`, which needs a `session` cookie bundle (`TIKTOK_SESSION_ID` and `TIKTOK_TARGET_IDC`) and an Euler Stream key with send-chat access (`EULER_SIGN_API_KEY`). `bridge/host.env` is loaded automatically if present and is gitignored. The connector exposes sending chat only; likes are receive-only. Each post echoes back through the chat listener and goes to the local app as a normal state comment.

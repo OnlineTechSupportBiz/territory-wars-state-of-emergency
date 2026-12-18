@@ -194,11 +194,28 @@ async function main() {
 
   // Host activity: post the state name as host chat so TikTok sees interaction on a quiet LIVE.
   let hostTimer = null;
+  const meulerUrl = String(process.env.MEULER_URL || '').replace(/\/+$/, '');
   if (hostState) {
-    if (!sessionId || !ttTargetIdc) {
-      log('host chat needs TIKTOK_SESSION_ID and TIKTOK_TARGET_IDC in bridge/host.env');
+    const everyMs = Math.max(10, hostEvery) * 1000;
+    if (meulerUrl) {
+      const sayState = async () => {
+        const likes = 1 + Math.floor(Math.random() * 4);
+        try {
+          const res = await fetch(`${meulerUrl}/activity`, {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ text: hostState, likes }),
+            signal: AbortSignal.timeout(120000),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || !body.ok) log(`meuler activity failed: ${body.error || `HTTP ${res.status}`}`);
+          else log(`meuler activity sent: chat ${hostState}, likes ${body.likes ?? likes}`);
+        } catch (err) { log(`meuler activity failed: ${err.message}`); }
+      };
+      hostTimer = setTimeout(() => { sayState(); hostTimer = setInterval(sayState, everyMs); }, Math.min(5000, everyMs));
+      log(`host chat armed: ${hostState} every ${Math.round(everyMs / 1000)}s via Meuler (${meulerUrl})`);
+    } else if (!sessionId || !ttTargetIdc) {
+      log('host chat needs MEULER_URL, or TIKTOK_SESSION_ID and TIKTOK_TARGET_IDC in bridge/host.env');
     } else {
-      const everyMs = Math.max(10, hostEvery) * 1000;
       const sayState = async () => {
         try {
           await connection.sendMessage(hostState);

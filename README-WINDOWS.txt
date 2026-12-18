@@ -49,17 +49,21 @@ comments naming their state count as 50 hearts worth of troops.
 
 KEEPING A QUIET LIVE AWAKE
 --------------------------
-TikTok can end a live with no chat or like activity. The bridge can post your state
-name to chat on a timer as your logged-in account.
+TikTok can end a live with no chat or like activity. The preferred setup is Meuler Stream
+Server, the local browser helper in the PythonProjects/meuler-stream-server folder.
 
-1. In the bridge folder, copy host.env.example to host.env.
-2. Fill in TW_HOST_STATE (for example Texas), TIKTOK_SESSION_ID,
-   TIKTOK_TARGET_IDC and EULER_SIGN_API_KEY.
-   The session values are the sessionid and tt-target-idc cookies from a logged-in
-   tiktok.com browser session. The Euler key needs send-chat access.
-3. Start go-live.bat or live-bots.bat as usual. Look for "host chat armed" in the bridge
-   window. Each state comment also counts as 50 hearts worth of troops in the game.
-   The connector sends chat; TikTok likes themselves are receive-only in the connector.
+1. Start Meuler on the streaming PC:
+   .venv\Scripts\python meuler.py serve --user YOUR_TIKTOK_HANDLE
+   A Chromium window opens. Sign in to TikTok by hand the first time; the session is
+   saved automatically (data/session.json and data/profile/). Keep Meuler running.
+2. In the bridge folder, copy host.env.example to host.env and set TW_HOST_STATE
+   (for example Texas), TW_HOST_EVERY and MEULER_URL=http://127.0.0.1:4195.
+3. Start go-live.bat or live-bots.bat as usual. Look for "host chat armed ... via Meuler"
+   and "meuler activity sent" in the bridge window. Meuler performs real browser likes and
+   types your state name with human pacing and throttling.
+
+If you leave MEULER_URL blank, the bridge falls back to tiktok-live-connector sendMessage,
+which needs TIKTOK_SESSION_ID, TIKTOK_TARGET_IDC and EULER_SIGN_API_KEY.
 
 CONFIG
 ------

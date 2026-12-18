@@ -81,16 +81,22 @@ That is it. If Windows shows a blue *"Windows protected your PC"* warning, click
 
 ### Keeping a quiet LIVE awake
 
-TikTok can end a LIVE that has no chat or like activity for a while. The bridge can post your state name to the chat on a timer from your own logged-in account, so TikTok sees activity and your state also gets the 50-heart rally in the game.
+TikTok can end a LIVE that has no chat or like activity for a while. The preferred way is **Meuler Stream Server**, a standalone local Scrapling Chromium server in `/home/ray/PythonProjects/meuler-stream-server`. It launches a real Chromium window, lets you sign in once, saves the login, then likes and types your state name on a throttled human-like schedule.
 
-Copy `bridge/host.env.example` to `bridge/host.env` and fill in:
+Run Meuler once to sign in and keep it serving:
+
+```sh
+cd /home/ray/PythonProjects/meuler-stream-server
+./meuler serve --user YOUR_TIKTOK_HANDLE
+```
+
+Then copy `bridge/host.env.example` to `bridge/host.env` and set:
 
 - `TW_HOST_STATE` (for example `Texas`)
-- `TW_HOST_EVERY` (seconds between postings, default `45`)
-- `TIKTOK_SESSION_ID` and `TIKTOK_TARGET_IDC` from your logged-in tiktok.com browser cookies (`sessionid` and `tt-target-idc`)
-- `EULER_SIGN_API_KEY` from your Euler Stream account; sending chat requires send-chat access on that key
+- `TW_HOST_EVERY` (seconds between activity posts, default `45`)
+- `MEULER_URL=http://127.0.0.1:4195`
 
-Then start `go-live.bat` (or `live-bots.bat`) as usual. The bridge logs `host chat armed` and `host chat sent` when it is working. The connector can send chat messages; TikTok likes are receive-only in the connector, but each state comment counts as 50 hearts and gives TikTok the interaction it needs.
+Start `go-live.bat` (or `live-bots.bat`) as usual. The bridge logs `host chat armed ... via Meuler` and `meuler activity sent`. Meuler performs real browser likes and chat, and each state comment also counts as 50 hearts in the game. Without `MEULER_URL`, the bridge falls back to `tiktok-live-connector` `sendMessage`, which needs `TIKTOK_SESSION_ID`, `TIKTOK_TARGET_IDC` and a send-chat Euler key.
 
 ### Tips for a better stream
 
