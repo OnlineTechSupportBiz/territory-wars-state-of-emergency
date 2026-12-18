@@ -1,12 +1,15 @@
 // Copyright 2026 Online Tech Support LLC
 // Procedural audio: every game event gets a layered 48 kHz stereo sound effect rendered in
 // memory at startup, so the app ships with no audio files and never blocks the UI on the mixer.
+use crate::narrator::Narrator;
 use rodio::buffer::SamplesBuffer;
 use rodio::mixer::Mixer;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Source};
 use std::collections::HashMap;
 use std::f32::consts::PI;
 use std::num::NonZero;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 
 const SR: u32 = 48_000;
@@ -60,6 +63,8 @@ pub struct Audio {
     cache: HashMap<Sound, SamplesBuffer>,
     last_played: HashMap<Sound, i64>,
     capture_turn: u8,
+    narrator: Option<Narrator>,
+    narrator_speaking: Arc<AtomicBool>,
 }
 
 impl Audio {
@@ -67,7 +72,7 @@ impl Audio {
         let muted = std::env::var("TW_MUTE").map(|v| v == "1" || v.eq_ignore_ascii_case("true")).unwrap_or(false);
         let volume = std::env::var("TW_VOLUME").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(volume).clamp(0.0, 1.5);
         if !enabled || muted || volume <= 0.0 {
-            return Self { _sink: None, mixer: None, volume: 0.0, cache: HashMap::new(), last_played: HashMap::new(), capture_turn: 0 };
+            return Self { _sink: None, mixer: None, volume: 0.0, cache: HashMap::new(), last_played: HashMap::new(), capture_turn: 0, narrator: None, narrator_speaking: Arc::new(AtomicBool::new(false)) };
         }
         let debug = std::env::var("TW_AUDIO_DEBUG").is_ok();
         let started = Instant::now();
@@ -76,7 +81,7 @@ impl Audio {
             // No sound card or no audio server: stay silent instead of failing the app.
             Err(e) => {
                 if debug { eprintln!("audio disabled: {e}"); }
-                return Self { _sink: None, mixer: None, volume: 0.0, cache: HashMap::new(), last_played: HashMap::new(), capture_turn: 0 };
+                return Self { _sink: None, mixer: None, volume: 0.0, cache: HashMap::new(), last_played: HashMap::new(), capture_turn: 0, narrator: None, narrator_speaking: Arc::new(AtomicBool::new(false)) };
             }
         };
         sink.log_on_drop(false);
@@ -95,18 +100,27 @@ impl Audio {
             cache.insert(s, SamplesBuffer::new(channels, rate, data));
         }
         if debug { eprintln!("audio ready: {} effects in {:.0} ms at volume {:.2}", Sound::ALL.len(), started.elapsed().as_secs_f64() * 1000.0, volume); }
-        Self { _sink: Some(sink), mixer: Some(mixer), volume, cache, last_played: HashMap::new(), capture_turn: 0 }
+        let narrator_speaking = Arc::new(AtomicBool::new(false));
+        let narrator = Some(Narrator::new(true, mixer.clone(), volume, narrator_speaking.clone()));
+        Self { _sink: Some(sink), mixer: Some(mixer), volume, cache, last_played: HashMap::new(), capture_turn: 0, narrator, narrator_speaking }
     }
 
     fn emit(&mut self, sound: Sound, gain: f32) {
         let Some(mixer) = &self.mixer else { return; };
         if let Some(buf) = self.cache.get(&sound) {
-            mixer.add(buf.clone().amplify((self.volume * gain).clamp(0.0, 1.5)));
+            // Dip the effects under the narrator so the commentary stays intelligible.
+            let duck = if self.narrator_speaking.load(Ordering::Relaxed) { 0.38 } else { 1.0 };
+            mixer.add(buf.clone().amplify((self.volume * gain * duck).clamp(0.0, 1.5)));
         }
     }
 
     pub fn play(&mut self, sound: Sound, gain: f32) {
         self.emit(sound, gain);
+    }
+
+    /// Queue a short human-voice line for the KIE-hosted narrator.
+    pub fn narrate(&mut self, text: &str, now: i64) {
+        if let Some(narrator) = &mut self.narrator { narrator.say(text, now); }
     }
 
     pub fn play_throttled(&mut self, sound: Sound, gain: f32, now: i64, min_gap_ms: i64) {

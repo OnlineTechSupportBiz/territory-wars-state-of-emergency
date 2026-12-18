@@ -37,8 +37,11 @@ territory_wars_state_of_emergency/
     api.rs           localhost JSON control API (std::net only)
     wins.rs          daily wins tally persistence
     audio.rs         procedural 48 kHz stereo SFX for every event (rodio/cpal)
+    narrator.rs      human-voice narrator: KIE Seed Audio clips, caching, KIE fallback
+    narrator_clips.rs generated match table of embedded narrator MP3s
+    ui.rs            native HUD/map overlays/animations, camera, toasts, podium, screenshot hook
     rng.rs, lib.rs
-  assets/            map.json, colors.json, config.json, fonts/*.ttf
+  assets/            map.json, colors.json, config.json, fonts/*.ttf, narrator/*.mp3, narrator_voice.mp3
   bridge/            optional Node TikTok LIVE bridge (tiktok-live-connector)
   tests/             engine_checks.rs (Rust port of the web build's simulate.js checks)
   scripts/build-windows.ps1
@@ -47,13 +50,25 @@ territory_wars_state_of_emergency/
 
 ## Audio
 
-Every game event has a layered 48 kHz stereo effect, synthesised at startup in `audio.rs` (no WAV/MP3 assets ship with the app). `rodio`/`cpal` mixes them on one output stream through an in-memory `SamplesBuffer` cache; a missing sound card or audio server simply disables audio and the game keeps running.
+Every game event has a layered 48 kHz stereo effect, synthesised at startup in `audio.rs`. `rodio`/`cpal` mixes them and the narrator clips on one output stream through an in-memory `SamplesBuffer` cache; a missing sound card or audio server simply disables audio and the game keeps running.
 
 - Round and battle start, round end / winner, elimination, revive, shield, blocked nuke, capture (three pitched variants, throttled), milestone chimes, join and state claimed, small / medium / large gift, saved gift, general notice, heart-like ticks (throttled) and the final ten-second countdown ticks.
 - Jet and nuke launches and impacts each have their own whoosh and blast; nukes add a long sub-bass rumble and reverb tail.
 - Each effect is built from layered oscillators, filtered noise, ADSR envelopes, stereo panning, warm saturation and a small feedback-comb/allpass reverb. Buffers are peak-normalised and played with per-event gain into a master mixer.
 - Config: `audio.enabled` and `audio.volume` in `config.json`. Environment overrides: `TW_MUTE=1`, `TW_VOLUME=0.8`. `TW_AUDIO_DEBUG=1` prints device status and effect statistics.
 - Build dependency: Linux needs ALSA development headers (`libasound2-dev`); Windows uses WASAPI through `cpal` with no extra packages.
+
+
+### Narrator
+
+A dramatic male announcer comments on events in short human-voice clips capped at six seconds. The clips are generated with KIE Seed Audio 1.5 (`bytedance/seed-audio-1-5-text-to-audio`, the model enabled for the account) using one reference voice (`assets/narrator_voice.mp3`), then embedded as compact mono MP3s in `src/narrator_clips.rs` so playback is instant.
+
+- `narrator.rs` looks up the event line in the baked library first, then the local cache (`~/.cache/territory-wars/narrator`), then falls back to live KIE generation with the reference voice. Live generation runs in its own thread and never blocks the baked clips.
+- Procedural effects duck to 38% while a narrator line is playing. Voice clips are soft-compressed so they stay clear over the action.
+- Phrasing rotates by event and state, including adjacent-state pair lines (for example "California has succumbed to Nevada"), attack pair lines generated on demand and cached, join, revive, elimination and capture variants.
+- `KIE_API_KEY` is read from the environment, `./.env`, or `~/.hermes/.env`. It is only needed for the live fallback; the baked library works offline.
+- Environment: `TW_NARRATOR=0` disables the narrator, `TW_NARRATOR_VOLUME` scales it (default 1.0), `TW_NARRATOR_MIN_GAP_MS` sets minimum spacing (default 2000), `TW_NARRATOR_CACHE` overrides the cache directory, `TW_NARRATOR_DEBUG=1` logs queueing, baked hits, generation, cache hits and playback.
+- Rebuilding the clip library: generate each phrase with the reference voice through KIE, trim/encode to mono 64 kbps MP3 into `assets/narrator/`, then regenerate `src/narrator_clips.rs`.
 
 The game logic (`engine.rs`) knows nothing about sockets, windows, HTTP or TikTok. Viewer actions come in as plain JSON objects: `chat`, `like`, `gift`, or a director `join`. Anything that can POST JSON can drive the game.
 
@@ -234,6 +249,7 @@ territory-wars [--demo] [--fast] [--port N] [--size WxH] [--no-api]
 | `TW_BENCH` | Run N frames, print average frame CPU and draw time, then close |
 | `TW_MUTE`, `TW_VOLUME` | Mute audio, or override the master volume (0.0 to 1.5) |
 | `TW_AUDIO_DEBUG` | Print sound card status, effect durations, peaks and render time at startup |
+| `TW_NARRATOR`, `TW_NARRATOR_VOLUME`, `TW_NARRATOR_MIN_GAP_MS`, `TW_NARRATOR_CACHE`, `TW_NARRATOR_DEBUG` | Narrator switch, volume, spacing, cache directory and debug log |
 
 Screenshots are taken with eframe's framebuffer screenshot command, so they are pixel-exact captures of the rendered window. For clean hero shots, use Xvfb at 1200 x 2000 with `--size 1080x1920`.
 

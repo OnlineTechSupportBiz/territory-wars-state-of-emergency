@@ -316,32 +316,80 @@ impl TerritoryWarsApp {
         // Events -> transient FX.
         for ev in &snap.events {
             match ev {
-                crate::engine::GameEvent::RoundStart { .. } => {
+                crate::engine::GameEvent::RoundStart { round_no, .. } => {
                     self.toasts.clear(); self.fx.clear(); self.feed_slide.clear(); self.thanks = None;
                     self.overlay_round = None;
                     self.audio.play(Sound::RoundStart, 1.0);
+                    let _ = round_no;
+                    self.audio.narrate("The round begins! Claim your state!", now);
                 }
                 crate::engine::GameEvent::BattleStart => {
                     self.audio.play(Sound::BattleStart, 1.0);
+                    self.audio.narrate("The battle is on! Every heart counts!", now);
                 }
-                crate::engine::GameEvent::RoundEnd { .. } => {
+                crate::engine::GameEvent::RoundEnd { result } => {
                     self.audio.play(Sound::RoundEnd, 1.0);
+                    let line = if result.winner >= 0 {
+                        let name = self.map.states.get(result.winner as usize).map(|s| s.name.as_str()).unwrap_or("The winner");
+                        format!("{name} takes the round!")
+                    } else { "Round over! The map stays gray!".to_string() };
+                    self.audio.narrate(&line, now);
                 }
-                crate::engine::GameEvent::Eliminated { .. } => {
+                crate::engine::GameEvent::Eliminated { state, .. } => {
                     self.audio.play(Sound::Eliminated, 0.9);
+                    if let Some(s) = self.map.states.get(*state) {
+                        let line = if hash01(*state as u32 ^ (now as u32) << 2) > 0.5 {
+                            format!("{} has had a heart attack!", s.name)
+                        } else { format!("{} has fallen!", s.name) };
+                        self.audio.narrate(&line, now);
+                    }
                 }
-                crate::engine::GameEvent::Strike { kind, .. } => {
+                crate::engine::GameEvent::Strike { id, kind, from, target_state, .. } => {
                     if kind == "nuke" { self.audio.play(Sound::NukeLaunch, 0.9); }
                     else { self.audio.play(Sound::JetLaunch, 0.8); }
+                    if let Some(t) = self.map.states.get(*target_state) {
+                        let an = self.map.states.get(*from).map(|a| a.name.as_str()).unwrap_or("");
+                        let roll = (hash01(*id as u32 ^ (now as u32) << 4) * 100.0) as u32;
+                        let line = if roll % 2 == 0 && !an.is_empty() {
+                            match (roll / 2) % 3 {
+                                0 => format!("{an} is attacking {}!", t.name),
+                                1 => format!("{an} is putting the smack down on {}!", t.name),
+                                _ => format!("{an} is launching a strike on {}!", t.name),
+                            }
+                        } else if kind == "nuke" { format!("{} is being attacked by a nuke!", t.name) }
+                        else { format!("{} is under jet attack!", t.name) };
+                        self.audio.narrate(&line, now);
+                    }
                 }
                 crate::engine::GameEvent::Milestone { .. } => {
                     self.audio.play(Sound::Milestone, 0.85);
                 }
-                crate::engine::GameEvent::Capture { x, y, by, .. } => {
+                crate::engine::GameEvent::Capture { cell, x, y, by, from, source, .. } => {
                     self.fx.push(Fx { kind: FxKind::Spark, x: *x, y: *y, start: now, dur: 0.45, radius: 2.2, color: state_color(*by), seed: hash01(*x as u32 ^ (*y as u32) << 8) });
                     self.audio.play_capture(now, 0.52);
+                    // Announce home soil being lost to a ground front, not every county flip.
+                    if *from >= 0 && source == "front" && self.map.counties.get(*cell).map(|c| c.s) == Some(*from as usize) {
+                        if let Some(target) = self.map.states.get(*from as usize) {
+                            let attacker = self.map.states.get(*by);
+                            let adjacent = attacker.is_some() && target.adj.contains(by);
+                            // Rotate through varied phrasing so repeated county flips never sound identical.
+                            let pick = (hash01(*cell as u32 ^ ((now as u32) << 3) ^ (*by as u32) << 7) * 100.0) as u32 % 7;
+                            let tn = target.name.as_str();
+                            let an = attacker.map(|a| a.name.as_str()).unwrap_or("");
+                            let line = match pick {
+                                0 if adjacent => format!("{tn} has been infiltrated by {an}!"),
+                                1 if adjacent => format!("{tn} has succumbed to {an}!"),
+                                2 => format!("{tn} is being taken!"),
+                                3 => format!("{tn} is being chipped away at!"),
+                                4 => format!("{tn} is being overrun by troops!"),
+                                5 => format!("{tn} is being destroyed from the inside out!"),
+                                _ => format!("{tn} is losing ground!"),
+                            };
+                            self.audio.narrate(&line, now);
+                        }
+                    }
                 }
-                crate::engine::GameEvent::Impact { kind, x, y, captures, radius, from, .. } => {
+                crate::engine::GameEvent::Impact { kind, x, y, captures, radius, from, target_state, .. } => {
                     let nuke = kind == "nuke";
                     self.fx.push(Fx {
                         kind: if nuke { FxKind::Nuke } else { FxKind::Blast }, x: *x, y: *y, start: now,
@@ -350,10 +398,23 @@ impl TerritoryWarsApp {
                     });
                     if nuke { self.audio.play(Sound::NukeImpact, 1.0); }
                     else { self.audio.play(Sound::JetImpact, 0.9); }
+                    if let Some(t) = self.map.states.get(*target_state) {
+                        let line = if nuke { format!("{} is being burned to the ground!", t.name) }
+                            else { format!("{} is under jet attack!", t.name) };
+                        self.audio.narrate(&line, now);
+                    }
                 }
-                crate::engine::GameEvent::Revive { x, y, .. } => {
+                crate::engine::GameEvent::Revive { state, x, y, .. } => {
                     self.fx.push(Fx { kind: FxKind::Revive, x: *x, y: *y, start: now, dur: 0.85, radius: 7.0, color: CYAN, seed: 0.3 });
                     self.audio.play(Sound::Revive, 0.8);
+                    if let Some(s) = self.map.states.get(*state) {
+                        let line = match ((hash01(*state as u32 ^ (now as u32) << 5) * 100.0) as u32) % 3 {
+                            0 => format!("{} is coming back to life!", s.name),
+                            1 => format!("{} is being revived from the dead!", s.name),
+                            _ => format!("{} is back in the fight!", s.name),
+                        };
+                        self.audio.narrate(&line, now);
+                    }
                 }
                 crate::engine::GameEvent::Blocked { x, y, .. } => {
                     self.fx.push(Fx { kind: FxKind::Block, x: *x, y: *y, start: now, dur: 0.95, radius: 7.0, color: CYAN, seed: 0.7 });
@@ -421,6 +482,10 @@ impl TerritoryWarsApp {
                     if *claimed { self.audio.play_throttled(Sound::JoinClaimed, 0.70, now, 80); }
                     else { self.audio.play_throttled(Sound::Join, 0.55, now, 35); }
                     let s = &self.map.states[*state];
+                    if *claimed {
+                        let line = format!("{} has joined the fight!", s.name);
+                        self.audio.narrate(&line, now);
+                    }
                     Toast {
                         start: now, name: user.name.clone(),
                         big: if *claimed { format!("{} JOINS!", s.name.to_uppercase()) } else { format!("{} +{}", s.name.to_uppercase(), fmt_num(*troops as i64)) },
