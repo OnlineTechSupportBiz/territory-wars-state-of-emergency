@@ -265,7 +265,7 @@ impl Config {
     /// count alongside the bots, so the map has visible action even during quiet moments.
     pub fn apply_live_bots(&mut self) {
         self.demo.enabled = true;
-        self.demo.initial_viewers = 8;
+        self.demo.initial_viewers = 12;
         self.demo.join_every_seconds = 24.0;
         self.demo.likes_per_second = 8.0;
         self.demo.small_gift_every_seconds = 35.0;
