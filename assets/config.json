@@ -55,7 +55,8 @@
         "amount": 0,
         "label": "nuke"
       }
-    ]
+    ],
+    "commentLikes": 50
   },
   "gifts": {
     "small": {

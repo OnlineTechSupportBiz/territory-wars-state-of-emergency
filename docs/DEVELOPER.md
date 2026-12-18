@@ -223,6 +223,7 @@ Defaults come from `assets/config.json`, embedded in the binary. The app then de
 | `battle.cameraHoldSeconds` | 7 | How long the camera stays on a featured fight |
 | `battle.airRoutes` | AK-WA, HI-CA | Special adjacent pairs |
 | `likes.troopsPerLike` | 1 | Troops per heart |
+| `likes.commentLikes` | 50 | Like-equivalent value of a repeated state comment from a viewer who already joined |
 | `likes.heartMilestones` | every 100: +100 troops; every 5000: nuke | Heart milestones, each with its own meter |
 | `gifts.small.names`, `maxCoins`, `troops`, `reviveCells`, `reviveTroops` | Rose, TikTok; 19, 700, 6, 900 | Small gift (revive) |
 | `gifts.medium.names`, `minCoins`, `maxCoins`, `troops`, `shieldSeconds`, `shieldDefenseBoost`, `shieldSlow` | Paper Crane, Donut; 20, 99, 1400, 24, 1.8, 0.35 | Medium gift (shield + jet) |

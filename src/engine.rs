@@ -616,7 +616,21 @@ impl Game {
             "chat" => {
                 let text = evt.get("text").or_else(|| evt.get("comment")).and_then(Value::as_str).unwrap_or("");
                 match self.map.parse_state(text) {
-                    Some(si) => self.join(&user, si, now, text),
+                    Some(si) => {
+                        if let Some(&cur) = self.viewer_state.get(&user.id) {
+                            let bonus = self.cfg.likes.comment_likes;
+                            if cur == si && bonus > 0 {
+                                // Repeated state comments count as a like rally for the viewer's
+                                // current state, advancing the same heart milestones.
+                                self.apply_like(&user, bonus, now);
+                                json!({"ok": true, "type": "comment", "state": si, "likes": bonus})
+                            } else {
+                                json!({"ok": false, "reason": "already-joined", "state": cur})
+                            }
+                        } else {
+                            self.join(&user, si, now, text)
+                        }
+                    }
                     None => json!({"ok": false, "reason": "no-state"}),
                 }
             }

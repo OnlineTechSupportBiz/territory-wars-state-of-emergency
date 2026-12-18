@@ -68,8 +68,12 @@ pub struct BattleCfg {
 #[serde(rename_all = "camelCase")]
 pub struct LikesCfg {
     pub troops_per_like: f64,
+    #[serde(default = "default_comment_likes")]
+    pub comment_likes: u64,
     pub heart_milestones: Vec<HeartMilestoneCfg>,
 }
+
+fn default_comment_likes() -> u64 { 50 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct HeartMilestoneCfg {

@@ -57,6 +57,7 @@ That is the whole key. It is built into the screen too, so new viewers learn the
 - **Tested on real Windows 11.** The downloadable Windows build was run on a physical Windows 11 machine and worked out of the box. Linux builds are included too.
 - **Made for 9:16.** It opens as a 1080 x 1920 vertical stage. Drop it into OBS as a Window Capture, or put it on a vertical monitor, and you are ready to stream.
 - **Demo mode is one click.** Fake viewers join, spam hearts and send gifts, so you can watch a full round, test your overlays and practise your commentary before you go live. A fast demo round takes about 85 seconds.
+- **Chat is a rally, not just a signup.** The first comment with a state name claims it. Every later comment naming that same state counts as 50 hearts worth of troops for the viewer's state, so viewers who do not send gifts or tap likes can still push their state forward.
 - **Every moment has a sound.** Joins, hearts, gifts, captures, shields, jet strikes, nukes, revives, eliminations and the final countdown all have their own layered stereo sound effects built in. A dramatic human narrator also calls the action with varied lines, generically part of the build and generated with KIE Seed Audio, and ducks the effects whenever a line plays. Nothing extra to install or line up in OBS.
 - **TikTok stays at arm's length.** The app runs on its own. A small helper connects your TikTok LIVE chat when you are ready, so a hiccup on one side never takes down the other.
 

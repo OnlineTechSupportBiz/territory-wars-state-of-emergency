@@ -1033,7 +1033,7 @@ impl TerritoryWarsApp {
         let cp = p.with_clip_rect(r);
         let mut line = String::new();
         for item in snap.feed.iter().take(5) { line.push_str(&item.text); line.push_str("   •   "); }
-        if line.is_empty() { line.push_str("Comment your state to join the war.   •   "); }
+        if line.is_empty() { line.push_str("Comment your state to join the war. Keep commenting your state to rally 50 hearts of troops each time.   •   "); }
         let w = measure(&cp, &line, F_B6, 18.0, g);
         let gap = 80.0;
         let cycle = w + gap;
