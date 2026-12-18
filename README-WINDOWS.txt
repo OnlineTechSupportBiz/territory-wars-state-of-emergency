@@ -47,6 +47,20 @@ Real viewers join the same round and count normally alongside the bots.
 Viewers can now join by commenting a state, and their hearts and gifts count. Repeated
 comments naming their state count as 50 hearts worth of troops.
 
+KEEPING A QUIET LIVE AWAKE
+--------------------------
+TikTok can end a live with no chat or like activity. The bridge can post your state
+name to chat on a timer as your logged-in account.
+
+1. In the bridge folder, copy host.env.example to host.env.
+2. Fill in TW_HOST_STATE (for example Texas), TIKTOK_SESSION_ID,
+   TIKTOK_TARGET_IDC and EULER_SIGN_API_KEY.
+   The session values are the sessionid and tt-target-idc cookies from a logged-in
+   tiktok.com browser session. The Euler key needs send-chat access.
+3. Start go-live.bat or live-bots.bat as usual. Look for "host chat armed" in the bridge
+   window. Each state comment also counts as 50 hearts worth of troops in the game.
+   The connector sends chat; TikTok likes themselves are receive-only in the connector.
+
 CONFIG
 ------
 config.json in this folder is optional. Delete it to use the embedded

@@ -79,6 +79,19 @@ That is it. If Windows shows a blue *"Windows protected your PC"* warning, click
 1. Download [territory-wars-linux-x64.tar.gz](dist/territory-wars-linux-x64.tar.gz) and extract it.
 2. Double-click `demo.sh`, or run `./demo.sh` in a terminal, for the fake-crowd demo. Use `./territory-wars.sh` for the empty lobby and `./go-live.sh` for real TikTok viewers. To go live with a small, slow fake crowd already on the map, run `./live-bots.sh`; real viewers play alongside the bots.
 
+### Keeping a quiet LIVE awake
+
+TikTok can end a LIVE that has no chat or like activity for a while. The bridge can post your state name to the chat on a timer from your own logged-in account, so TikTok sees activity and your state also gets the 50-heart rally in the game.
+
+Copy `bridge/host.env.example` to `bridge/host.env` and fill in:
+
+- `TW_HOST_STATE` (for example `Texas`)
+- `TW_HOST_EVERY` (seconds between postings, default `45`)
+- `TIKTOK_SESSION_ID` and `TIKTOK_TARGET_IDC` from your logged-in tiktok.com browser cookies (`sessionid` and `tt-target-idc`)
+- `EULER_SIGN_API_KEY` from your Euler Stream account; sending chat requires send-chat access on that key
+
+Then start `go-live.bat` (or `live-bots.bat`) as usual. The bridge logs `host chat armed` and `host chat sent` when it is working. The connector can send chat messages; TikTok likes are receive-only in the connector, but each state comment counts as 50 hearts and gives TikTok the interaction it needs.
+
 ### Tips for a better stream
 
 - The game opens at 1080 x 1920. On a smaller laptop screen, add `--size 540x960` to the shortcut or launch command, and it will fit neatly while staying 9:16.

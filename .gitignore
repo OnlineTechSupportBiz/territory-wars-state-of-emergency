@@ -2,3 +2,4 @@
 /data
 wins.json
 bridge/node_modules
+bridge/host.env

@@ -8,8 +8,11 @@
 //   gift: {type:'gift', user, coins, giftName, count}
 // Usage: node tiktok-bridge.mjs --user your_live_username [--api http://127.0.0.1:4131]
 //        node tiktok-bridge.mjs --self-test
+// Host activity: --host-state Texas (or TW_HOST_STATE) posts that state name to chat on a timer
+// using TIKTOK_SESSION_ID, TIKTOK_TARGET_IDC and an Euler Stream sign key with send-chat access.
 
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
 
 function pickImage(img) {
   if (!img) return null;
@@ -32,6 +35,32 @@ export function normalizeUser(data) {
 }
 
 /** Normalizes a raw WebcastEvent payload to an action, or null when it should be ignored. */
+export function parseHostEnv(text) {
+  const env = {};
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    env[key] = value;
+  }
+  return env;
+}
+
+function loadHostEnv() {
+  const path = fileURLToPath(new URL('./host.env', import.meta.url));
+  if (!existsSync(path)) return;
+  const parsed = parseHostEnv(readFileSync(path, 'utf8'));
+  for (const [key, value] of Object.entries(parsed)) {
+    if (process.env[key] === undefined || process.env[key] === '') process.env[key] = value;
+  }
+}
+
 export function toAction(kind, data) {
   const user = normalizeUser(data);
   if (!user) return null;
@@ -68,6 +97,7 @@ function selfTest() {
     [giftTick === null, 'gift combo tick ignored'],
     [giftDone?.type === 'gift' && giftDone.coins === 15 && giftDone.giftName === 'Rose' && giftDone.count === 3, 'gift settled'],
     [toAction('chat', { user: { id: '4' }, comment: '' }) === null, 'empty chat ignored'],
+    [parseHostEnv('# note\nTW_HOST_STATE=Texas\nTIKTOK_SESSION_ID="abc123"\n').TIKTOK_SESSION_ID === 'abc123', 'host.env parser'],
   ];
   let failed = 0;
   for (const [ok, label] of checks) { console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}`); if (!ok) failed += 1; }
@@ -76,19 +106,27 @@ function selfTest() {
 }
 
 async function main() {
+  loadHostEnv();
   const args = process.argv.slice(2);
   if (args.includes('--self-test')) return selfTest();
   let user = process.env.TIKTOK_USERNAME || '';
   let api = process.env.TW_API || 'http://127.0.0.1:4131';
   let dry = false;
+  let hostState = process.env.TW_HOST_STATE || '';
+  let hostEvery = Number(process.env.TW_HOST_EVERY || 45) || 45;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--user') user = args[++i] || user;
     else if (args[i].startsWith('--user=')) user = args[i].slice(7);
     else if (args[i] === '--api') api = args[++i] || api;
     else if (args[i].startsWith('--api=')) api = args[i].slice(6);
+    else if (args[i] === '--host-state') hostState = args[++i] || hostState;
+    else if (args[i].startsWith('--host-state=')) hostState = args[i].slice(13);
+    else if (args[i] === '--host-every') hostEvery = Number(args[++i]) || hostEvery;
+    else if (args[i].startsWith('--host-every=')) hostEvery = Number(args[i].slice(13)) || hostEvery;
     else if (args[i] === '--dry') dry = true;
     else if (args[i] === '--help' || args[i] === '-h') {
       console.log('Usage: node tiktok-bridge.mjs --user <tiktok_handle> [--api http://127.0.0.1:4131] [--dry]');
+      console.log('       [--host-state Texas] [--host-every 45]');
       return;
     }
   }
@@ -123,7 +161,15 @@ async function main() {
     } catch (err) { log(`API send failed (${action.type}): ${err.message}`); }
   };
 
-  const connection = new TikTokLiveConnection(user, { processInitialData: false, enableExtendedGiftInfo: true });
+  const signApiKey = process.env.EULER_SIGN_API_KEY || process.env.SIGN_API_KEY || process.env.TIKTOK_SIGN_API_KEY || '';
+  const sessionId = process.env.TIKTOK_SESSION_ID || '';
+  const ttTargetIdc = process.env.TIKTOK_TARGET_IDC || '';
+  const connectionOptions = { processInitialData: false, enableExtendedGiftInfo: true };
+  if (signApiKey) connectionOptions.signApiKey = signApiKey;
+  if (sessionId && ttTargetIdc) {
+    connectionOptions.session = { cookie: { type: 'cookie', value: { sessionId, ttTargetIdc } } };
+  }
+  const connection = new TikTokLiveConnection(user, connectionOptions);
   connection.on(WebcastEvent.CHAT, (data) => {
     const act = toAction('chat', data);
     if (act) log(`chat ${act.user.name}: ${act.text}`);
@@ -145,7 +191,27 @@ async function main() {
 
   const state = await connection.connect();
   log(`connected to @${user} (room ${state?.roomId ?? '?'}) -> ${api}`);
-  const stop = () => { try { const r = connection.disconnect(); if (r?.catch) r.catch(() => {}); } catch { /* ignore */ } process.exit(0); };
+
+  // Host activity: post the state name as host chat so TikTok sees interaction on a quiet LIVE.
+  let hostTimer = null;
+  if (hostState) {
+    if (!sessionId || !ttTargetIdc) {
+      log('host chat needs TIKTOK_SESSION_ID and TIKTOK_TARGET_IDC in bridge/host.env');
+    } else {
+      const everyMs = Math.max(10, hostEvery) * 1000;
+      const sayState = async () => {
+        try {
+          await connection.sendMessage(hostState);
+          log(`host chat sent: ${hostState}`);
+        } catch (err) {
+          log(`host chat failed: ${err?.message || err}`);
+        }
+      };
+      hostTimer = setTimeout(() => { sayState(); hostTimer = setInterval(sayState, everyMs); }, Math.min(5000, everyMs));
+      log(`host chat armed: ${hostState} every ${Math.round(everyMs / 1000)}s (needs send-chat access on the Euler key)`);
+    }
+  }
+  const stop = () => { if (hostTimer) { clearTimeout(hostTimer); clearInterval(hostTimer); } try { const r = connection.disconnect(); if (r?.catch) r.catch(() => {}); } catch { /* ignore */ } process.exit(0); };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
 }
 

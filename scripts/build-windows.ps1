@@ -49,6 +49,7 @@ if (Test-Path $bridgeDest) { Remove-Item $bridgeDest -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $bridgeDest | Out-Null
 Copy-Item (Join-Path $root 'bridge\package.json') $bridgeDest -Force
 Copy-Item (Join-Path $root 'bridge\tiktok-bridge.mjs') $bridgeDest -Force
+Copy-Item (Join-Path $root 'bridge\host.env.example') $bridgeDest -Force
 
 if ($Package) {
     $zip = Join-Path $root 'dist\territory-wars-windows-x64.zip'

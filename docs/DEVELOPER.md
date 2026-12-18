@@ -288,3 +288,7 @@ The Rust test suite (`tests/engine_checks.rs`) covers state-name parsing, one-st
 - The map base and line overlay are rendered once at 2x (2000 x 1240) on a worker-less startup path, then composited to a 2072 x 1664 offscreen texture each frame.
 - The original web build in `../territory_wars` is untouched and remains a useful reference and fallback.
 - Fonts: Barlow Condensed, Space Mono, Teko (SIL Open Font License 1.1). Map geometry: US Atlas counties/states as bundled in the parent project.
+
+## Host activity in the bridge
+
+`bridge/tiktok-bridge.mjs --host-state Texas [--host-every 45]` (or `TW_HOST_STATE` in `bridge/host.env`) posts that state name to the LIVE chat on a timer after connecting. It uses `tiktok-live-connector` 2.6 `connection.sendMessage`, which needs a `session` cookie bundle (`TIKTOK_SESSION_ID` and `TIKTOK_TARGET_IDC`) and an Euler Stream key with send-chat access (`EULER_SIGN_API_KEY`). `bridge/host.env` is loaded automatically if present and is gitignored. The connector exposes sending chat only; likes are receive-only. Each post echoes back through the chat listener and goes to the local app as a normal state comment.
