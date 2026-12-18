@@ -98,17 +98,18 @@ impl DemoFeed {
 
     fn setup_round(&mut self, game: &Game, now: i64) {
         let initial = self.cfg.initial_viewers.min(self.people.len());
-        let window = if game.phase == crate::engine::Phase::Mustering {
-            (((game.phase_ends_at - game.round_started_at) as f64 / 1000.0) * 0.8).max(0.6)
-        } else { 4.0 };
+        // Bots wait for the battle timer, then arrive over the first few seconds like a
+        // small crowd filtering in. Nothing appears during mustering before the game starts.
+        let base = if game.phase == crate::engine::Phase::Mustering {
+            game.phase_ends_at
+        } else {
+            game.battle_started_at.unwrap_or(now)
+        }.max(now);
+        let window = 4.0;
         let mut queue: Vec<(i64, usize)> = Vec::with_capacity(initial);
         for i in 0..initial {
-            let offset = if game.phase == crate::engine::Phase::Mustering {
-                0.15 + (i as f64 / initial.max(1) as f64) * window + self.rng.next_f64() * 0.25
-            } else {
-                0.2 + self.rng.next_f64() * 3.6
-            };
-            queue.push((now + (offset * 1000.0) as i64, i));
+            let offset = 0.25 + (i as f64 / initial.max(1) as f64) * window + self.rng.next_f64() * 0.25;
+            queue.push((base + (offset * 1000.0) as i64, i));
         }
         queue.sort_by_key(|x| x.0);
         self.initial = queue;

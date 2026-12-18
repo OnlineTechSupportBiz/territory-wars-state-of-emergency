@@ -83,7 +83,7 @@ cargo run --release -- --demo --fast
 ```
 
 - `--demo` adds fake viewers, likes and gifts.
-- `--bots` (alias `--live-bots`) adds a smaller, slower fake crowd for going live; use it alongside the TikTok bridge so early arrivals see action. Preset pacing: 12 initial bots, 1 late join every 24s, 8 likes/s, bot state comments every 9s, gifts at 35s/60s/120s. Real viewer actions count normally in the same round.
+- `--bots` (alias `--live-bots`) adds a smaller, slower fake crowd for going live; use it alongside the TikTok bridge so early arrivals see action. Bots wait for mustering to end and start joining once the battle timer begins, then trickle in over the first four seconds. Preset pacing: 12 initial bots, 1 late join every 24s, 8 likes/s, bot state comments every 9s, gifts at 35s/60s/120s. Real viewer actions count normally in the same round.
 - `--fast` uses a short test round (2 s muster, 75 s battle, 8 s podium, 3 s demo join cadence).
 - Without `--demo` or `--bots`, the game starts empty, showing the gray map and "COMMENT YOUR STATE TO JOIN".
 
