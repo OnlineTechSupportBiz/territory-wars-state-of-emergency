@@ -291,7 +291,7 @@ The Rust test suite (`tests/engine_checks.rs`) covers state-name parsing, one-st
 
 ## Meuler Stream Server
 
-`/home/ray/PythonProjects/meuler-stream-server` is the standalone browser-based host activity server. It runs Scrapling's stealth Chromium with a persistent profile, opens TikTok login for one manual sign-in, saves `data/session.json` (and the profile), and exposes `GET /status`, `POST /login`, `POST /activity`, `POST /chat`, `POST /like` on `127.0.0.1:4195`. `POST /activity` accepts `{text, likes}`, enforces a minimum gap with jitter and performs mouse-moved like clicks plus chunked human-speed chat typing. Set `MEULER_URL=http://127.0.0.1:4195` in `bridge/host.env` to route host activity through it; the bridge's `tiktok-live-connector` `sendMessage` path remains as a fallback.
+[Meuler Stream Server](https://github.com/OnlineTechSupportBiz/meuler-stream-server) is the standalone browser-based host activity server. It runs Scrapling's stealth Chromium with a persistent profile, opens TikTok login for one manual sign-in, saves `data/session.json` (and the profile), and exposes `GET /status`, `POST /login`, `POST /activity`, `POST /chat`, `POST /like` on `127.0.0.1:4195`. `POST /activity` accepts `{text, likes}`, enforces a minimum gap with jitter and performs mouse-moved like clicks plus chunked human-speed chat typing. Set `MEULER_URL=http://127.0.0.1:4195` in `bridge/host.env` to route host activity through it; the bridge's `tiktok-live-connector` `sendMessage` path remains as a fallback.
 
 ## Host activity in the bridge
 

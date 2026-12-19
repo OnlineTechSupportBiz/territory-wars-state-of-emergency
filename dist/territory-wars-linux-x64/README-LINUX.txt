@@ -9,7 +9,8 @@ Linux quick start
    then type your TikTok username (without the @). The first run sets itself up.
 
 Keeping a quiet LIVE awake:
-  Start Meuler Stream Server from /home/ray/PythonProjects/meuler-stream-server:
+  Get Meuler Stream Server from https://github.com/OnlineTechSupportBiz/meuler-stream-server
+  and run it from its own folder:
     ./meuler serve --user YOUR_TIKTOK_HANDLE
   Sign in to TikTok in the Chromium window once; the login is saved and Meuler
   then performs throttled, human-like browser likes and chat. In bridge/host.env

@@ -81,14 +81,15 @@ That is it. If Windows shows a blue *"Windows protected your PC"* warning, click
 
 ### Keeping a quiet LIVE awake
 
-TikTok can end a LIVE that has no chat or like activity for a while. The preferred way is **Meuler Stream Server**, a standalone local Scrapling Chromium server in `/home/ray/PythonProjects/meuler-stream-server`. It launches a real Chromium window, lets you sign in once, saves the login, then likes and types your state name on a throttled human-like schedule.
+TikTok can end a LIVE that has no chat or like activity for a while. The preferred way is [Meuler Stream Server](https://github.com/OnlineTechSupportBiz/meuler-stream-server), a standalone local Scrapling Chromium server in its own repo. It launches a real Chromium window, lets you sign in once, saves the login, then likes and types your state name on a throttled human-like schedule.
 
-Run Meuler once to sign in and keep it serving:
+Get Meuler from [github.com/OnlineTechSupportBiz/meuler-stream-server](https://github.com/OnlineTechSupportBiz/meuler-stream-server) and run its setup (`setup.bat` on Windows) as described in its README. Then run Meuler from its folder once to sign in and keep it serving:
 
 ```sh
-cd /home/ray/PythonProjects/meuler-stream-server
 ./meuler serve --user YOUR_TIKTOK_HANDLE
 ```
+
+On Windows use `.\meuler.bat serve --user YOUR_TIKTOK_HANDLE`.
 
 Then copy `bridge/host.env.example` to `bridge/host.env` and set:
 

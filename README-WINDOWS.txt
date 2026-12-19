@@ -50,7 +50,8 @@ comments naming their state count as 50 hearts worth of troops.
 KEEPING A QUIET LIVE AWAKE
 --------------------------
 TikTok can end a live with no chat or like activity. The preferred setup is Meuler Stream
-Server, the local browser helper in the PythonProjects/meuler-stream-server folder.
+Server, the local browser helper from https://github.com/OnlineTechSupportBiz/meuler-stream-server
+(follow its README to set it up in its own folder).
 
 1. Start Meuler on the streaming PC:
    .venv\Scripts\python meuler.py serve --user YOUR_TIKTOK_HANDLE
